@@ -571,7 +571,7 @@ function renderTasks(){
   const doneList=S.tasks.filter(t=>t.done&&(S.f==='today'||S.f==='week'?t.due!=null&&t.due<=day(S.f==='week'?7:0):S.f==='all'||t.l===S.f));
   if(doneList.length)body+=showDone?grp('Dokončené',doneList,{list:true})+`<button class="more" data-a="done">Skryť dokončené</button>`
     :`<button class="more" data-a="done">Dokončené (${doneList.length})</button>`;
-  body+=`<button class="more foot" data-a="backup">Záloha a prenos</button>`;
+  body+=`<button class="more foot" data-a="calimp">Z kalendára</button><button class="more foot" data-a="backup">Záloha a prenos</button>`;
 
   const keep=$('pTasks').scrollTop;
   $('pTasks').innerHTML=`
@@ -667,6 +667,7 @@ $('pTasks').onclick=e=>{
   if(a.dataset.a==='menu'){menuOpen=!menuOpen;renderTasks();return}
   if(a.dataset.a==='done'){showDone=!showDone;renderTasks();return}
   if(a.dataset.a==='backup'){openBackup();return}
+  if(a.dataset.a==='calimp'){calImport();return}
   const r=a.closest('.task'),t=S.tasks.find(x=>x.id===r.dataset.id);
   if(a.dataset.a==='tog'){
     t.done=!t.done;save();r.classList.toggle('done',t.done);
@@ -845,6 +846,46 @@ const Sync=window.Sync=(()=>{
   if(pair)setTimeout(start,300);
   return {changed,act,boxHTML,get state(){return state}};
 })();
+/* ---------------- Google Kalendár cez skratku v iPhone ----------------
+   Skratka skopíruje riadok JASKYNA a potom pre každú udalosť:
+   názov|začiatok ISO 8601|koniec ISO 8601|celý deň|kalendár */
+function calParse(txt){
+  const out=[],head=/(^|\n)\s*JASKYNA\s*(\n|$)/.test(txt);
+  txt.split(/\r?\n/).forEach(line=>{const p=line.split('|').map(x=>x.trim());if(p.length<2||!p[0])return;
+    const s=new Date(p[1]);if(isNaN(s))return;const e=new Date(p[2]||p[1]);
+    const all=/^(áno|ano|yes|true|1)$/i.test(p[3]||'');
+    out.push({t:p[0],s,e:isNaN(e)?s:e,all,cal:p[4]||''})});
+  return {head,items:out};
+}
+function calApply(txt){
+  const {head,items}=calParse(txt);if(!head&&!items.length)return null;
+  const t0=day(0),t8=day(8),now=Date.now(),keys=new Set();let added=0,removed=0;
+  items.forEach((ev,i)=>{
+    const d0=new Date(ev.s);d0.setHours(0,0,0,0);const due=d0.getTime();
+    if(due<t0||due>=t8)return;
+    const time=ev.all?null:String(ev.s.getHours()).padStart(2,'0')+':'+String(ev.s.getMinutes()).padStart(2,'0');
+    const key='gc:'+ev.t+'@'+due+'@'+(time||'');keys.add(key);
+    if(S.tasks.some(x=>x.gc===key)||(!ev.all&&ev.e.getTime()<now))return;
+    S.tasks.push({id:'t'+Date.now().toString(36)+i,t:ev.t,l:'os',hi:false,due,time,done:false,note:ev.cal?'Z kalendára: '+ev.cal:'Z kalendára',gc:key,cal:true});added++});
+  if(head)for(let i=S.tasks.length-1;i>=0;i--){const x=S.tasks[i];
+    if(x.gc&&!x.done&&x.due>=t0&&x.due<t8&&!keys.has(x.gc)){S.tasks.splice(i,1);removed++}}
+  save();renderTasks();
+  return {added,removed,total:keys.size};
+}
+function calReport(r){if(!r)return 'V texte nie sú udalosti zo skratky.';
+  if(!r.added&&!r.removed)return r.total?'Z kalendára nič nové':'V kalendári na 7 dní nič nie je';
+  return [r.added?`${r.added} ${plural(r.added,'nová udalosť','nové udalosti','nových udalostí')}`:'',r.removed?`${r.removed} ${plural(r.removed,'zrušená','zrušené','zrušených')}`:''].filter(Boolean).join(', ')}
+async function calImport(){
+  let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
+  if(txt&&/JASKYNA/.test(txt)){snack(calReport(calApply(txt)));return}
+  openSheet(`<div class="sbar"><span class="l">Z kalendára</span><button data-close data-s="x">Zavrieť</button></div>
+    <p class="bk">Najprv spusti skratku <b>Jaskyňa kalendár</b>. Skopíruje udalosti na dnes a 7 dní. Potom sa vráť a ťukni na „Z kalendára“. Ak sa nenačítajú samé, vlož ich sem.</p>
+    <textarea class="tx" id="calt" placeholder="Sem vlož text zo skratky" style="min-height:120px;border:1px solid var(--hair);border-radius:12px;padding:12px"></textarea>
+    <div class="opt"><span id="calmsg"></span><button class="cal" data-s="go">Načítať</button></div>`);
+  $('sheet').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;
+    if(s.dataset.s==='go'){const r=calApply($('calt').value);if(!r){$('calmsg').textContent=calReport(null);return}snack(calReport(r));closeSheet();return}
+    closeSheet()};
+}
 function openBackup(){
   const n=S.tasks.length,m=S.notes.length;
   openSheet(`<div class="sbar"><span class="l">Záloha a prenos</span><button data-close data-s="x">Hotovo</button></div>

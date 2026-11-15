@@ -18,3 +18,7 @@ Osobné úlohy a poznámky v rytme slnka. Farby sa menia podľa skutočného sln
 
 ## Úpravy
 Po každej zmene súborov zvýš `VERZIA` v `sw.js`, inak mobil môže ukázať starú verziu.
+
+## Google Kalendár cez skratku v iPhone
+
+Skratka **Jaskyňa kalendár** skopíruje udalosti na dnes a 7 dní (prvý riadok `JASKYNA`, potom pre každú udalosť `názov|začiatok ISO 8601|koniec ISO 8601|celý deň|kalendár`). V Jaskyni ťukni na **Z kalendára**: nové udalosti pribudnú ako úlohy, zrušené zmiznú, nič sa nezdvojí.
