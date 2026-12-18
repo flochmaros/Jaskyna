@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080504" id="tc">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://jaskyna.flochmaros.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Jaskyňa</title>
-<meta name="description" content="Úlohy a poznámky v rytme slnka.">
+<meta name="description" content="Úlohy, poznámky a denník v rytme slnka.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -145,7 +146,7 @@
   /* notes */
   .nsearch{display:flex;align-items:center;gap:10px;margin:18px 22px 6px;border-bottom:1px solid var(--hair);padding-bottom:9px}
   .nsearch svg{width:15px;height:15px;stroke:var(--ash);fill:none;stroke-width:1.4}
-  .nsearch input{flex:1;background:none;border:0;outline:none;font-size:15px}
+  .nsearch input{flex:1;background:none;border:0;outline:none;font-size:16px}
   .nsearch input::placeholder{color:var(--ash2)}
   .note{display:flex;gap:14px;width:100%;text-align:left;padding:13px 22px 13px 0;align-items:flex-start}
   .note .mk{flex:0 0 22px;position:relative;align-self:stretch}
@@ -185,7 +186,14 @@
   .jent .tm{font-size:12.5px;color:var(--gold)}
   .jent .pv{display:block;font-size:14px;color:var(--ash);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300}
   .sheet .jq{padding-left:0;padding-right:0} .sheet .mood{padding-left:0;padding-right:0}
-  .codein.raw{text-transform:none;letter-spacing:0;font-size:15px}
+  .codein.raw{text-transform:none;letter-spacing:0;font-size:16px}
+  .jsaved{font-size:13px;color:var(--ash)} .mood button{font-size:13px}
+  .jq.opt2 span{color:var(--ash2)}
+  .jchip{display:block;margin:8px 0 0;font-size:13.5px;color:var(--gold);text-align:left;line-height:1.4}
+  .task.ev .ls{color:var(--gold-lo)}
+  .more.nudge{color:var(--gold);font-size:14px;padding-top:18px}
+  .app.nodock .panel{padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+  .app.nodock .snack{bottom:calc(env(safe-area-inset-bottom) + 20px)}
   /* bottom input */
   .dock{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);
         background:linear-gradient(to top,var(--black) 65%,transparent)}
@@ -207,28 +215,28 @@
   .sheet.full{height:calc(100% - env(safe-area-inset-top) - 20px)}
   .sheet.on{transform:none}
   .sbar{display:flex;justify-content:space-between;align-items:center;height:54px;position:sticky;top:0;background:var(--dial);z-index:1}
-  .sbar button{color:var(--gold);font-size:15px}
+  .sbar button{color:var(--gold);font-size:15px;height:100%;padding:0 4px}
   .sbar .l{color:var(--ash)}
   .ti{width:100%;background:none;border:0;outline:none;font-size:24px;font-weight:300;padding:6px 0 12px;border-bottom:1px solid var(--hair)}
   .tx{width:100%;background:none;border:0;outline:none;resize:none;font-size:16px;line-height:1.55;font-weight:300;padding-top:12px;min-height:90px}
-  .sheet.full .tx{min-height:calc(100vh - 220px)}
+  .sheet.full .tx{min-height:calc(100vh - 220px);min-height:calc(100dvh - 220px)}
   .ti::placeholder,.tx::placeholder{color:var(--ash2)}
   .opt{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--hair);gap:12px}
   .opt>span{color:var(--ash);font-size:14px}
   .ch{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
-  .ch button{font-size:14px;color:var(--ash);position:relative;padding:2px 0}
+  .ch button{font-size:14px;color:var(--ash);position:relative;padding:2px 0;min-height:40px}
   .ch button.on{color:var(--gold)}
-  .time{background:none;border:1px solid var(--hair);border-radius:8px;padding:5px 8px;color:var(--ivory);font-size:14px;color-scheme:light dark}
-  .cal{color:var(--gold);font-size:14px;text-decoration:none;cursor:pointer;background:none;border:0;padding:2px 0}
+  .time{background:none;border:1px solid var(--hair);border-radius:8px;padding:5px 8px;color:var(--ivory);font-size:16px;color-scheme:light dark}
+  .cal{color:var(--gold);font-size:14px;text-decoration:none;cursor:pointer;background:none;border:0;padding:2px 0;min-height:40px;display:inline-flex;align-items:center}
   .cal.off{color:var(--ash2)} .cal.done{color:var(--ash)}
   .bk{font-size:14px;color:var(--ash);line-height:1.5;padding:6px 0 14px;font-weight:300}
-  .bkw{font-size:12px;color:var(--ash2)}
+  .bkw{font-size:13px;color:var(--ash)}
   .code{font-weight:500;letter-spacing:1.5px;color:var(--ivory);white-space:nowrap}
   .codein{flex:1;background:none;border:1px solid var(--hair);border-radius:10px;padding:10px 12px;color:var(--ivory);font-size:17px;letter-spacing:2px;text-transform:uppercase;outline:none}
   .codein:focus{border-color:var(--gold)}
   .bk.small{font-size:13px;color:var(--gold);padding-top:10px}
-  .more.foot{color:var(--ash2);margin-top:18px}
-  .del{color:var(--ember);font-size:14px;padding:18px 0 4px}
+  .more.foot{color:var(--ash);margin-top:18px}
+  .del{color:var(--ember);font-size:15px;padding:18px 0 4px;min-height:44px}
 
   .snack{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:8;border:1px solid var(--hair);background:var(--raise);border-radius:14px;
          padding:12px 16px;display:flex;justify-content:space-between;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:all .28s}
@@ -308,13 +316,18 @@ const L=id=>LISTS.find(l=>l.id===id)||LISTS[0];
 const PROFIL=new URLSearchParams(location.search).get('profil');
 const KEY='jaskyna'+(PROFIL?'-'+PROFIL.replace(/[^a-z0-9]/gi,''):'');
 const FRESH=()=>({f:'today',tasks:[],notes:[{id:'n0',pin:true,ts:Date.now(),t:'Ako na Jaskyňu',
-  b:'Úlohu pridáš dole. Rovno do textu môžeš napísať termín a čas: „nemčina zajtra o 16“, „basket v piatok 18:30“. Výkričník ju označí ako dôležitú.\n\nPotiahnutím prsta po zozname prepínaš Dnes, 7 dní, Všetko a zoznamy. Za posledným zoznamom sú Poznámky a Denník.\n\nÚlohu s termínom pošleš do Google Kalendára v jej detaile cez „Do kalendára“.\n\nMobil a počítač sa synchronizujú cez „Synchronizácia a záloha“ úplne dole v zozname, odtiaľ sa načítava aj Google Kalendár.\n\nTúto poznámku môžeš kľudne vymazať.'}]});
+  b:'Úlohu pridáš dole. Rovno do textu môžeš napísať termín a čas: „nemčina zajtra o 16“, „basket v piatok 18:30“. Výkričník ju označí ako dôležitú.\n\nPotiahnutím prsta po zozname prepínaš Dnes, 7 dní, Všetko a zoznamy. Za posledným zoznamom sú Poznámky a Denník.\n\nÚlohu s termínom pridáš do Google Kalendára v jej detaile cez „Do kalendára“.\n\nV Denníku si každý deň zapíšeš, ako sa máš. Stačí pol minúty.\n\nMobil a počítač prepojíš v časti „Synchronizácia a záloha“ úplne dole v zozname úloh. Potom sa sám načítava aj Google Kalendár.\n\nTúto poznámku môžeš pokojne vymazať.'}]});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks))S=FRESH();
 if(!Array.isArray(S.journal))S.journal=[];
 /* change tracking for merging backups: each item carries u = time of last change,
    deleted items leave a tombstone in S.deleted so a merge doesn't bring them back */
 const KINDS=['tasks','notes','journal'];let SNAP=new Map();
+/* položka zo synchronizácie alebo zálohy musí mať rozumné id, inak by mohla rozbiť HTML */
+const okItem=(k,it)=>it&&typeof it==='object'&&typeof it.id==='string'&&/^[\w-]{1,60}$/.test(it.id)&&
+  (k!=='journal'||/^\d{4}-\d{2}-\d{2}$/.test(it.d))&&(k!=='tasks'||typeof it.t==='string')&&(k!=='notes'||typeof (it.t??'')==='string');
+KINDS.forEach(k=>{S[k]=Array.isArray(S[k])?S[k].filter(it=>okItem(k,it)):[]});
+if(!S.deleted||typeof S.deleted!=='object'||Array.isArray(S.deleted))S.deleted={};
 const body=it=>{const {u,...r}=it;return JSON.stringify(r)};
 function snapAll(){SNAP=new Map();S.deleted=S.deleted||{};
   KINDS.forEach(k=>S[k].forEach(it=>{if(!it.u)it.u=it.ts||Date.now();SNAP.set(k+':'+it.id,body(it))}))}
@@ -326,15 +339,24 @@ function stamp(){const now=Date.now(),seen=new Set();S.deleted=S.deleted||{};
   const old=now-90*864e5;for(const key in S.deleted)if(S.deleted[key]<old)delete S.deleted[key];
 }
 snapAll();
-const save=()=>{stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){snack&&snack('Nedá sa uložiť, úložisko je plné')}if(window.Sync)Sync.changed()};
+let fullAt=0;
+const save=()=>{stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(Date.now()-fullAt>6e4){fullAt=Date.now();snack('Nedá sa uložiť, úložisko je plné')}}if(window.Sync)Sync.changed()};
+/* denník: dve zariadenia môžu v ten istý deň písať do rôznych polí, preto sa zápis spája po poliach */
+const JF=['mood','v','ok','z','b'];
+function jMerge(mine,it){const m={...mine,...((it.u||0)>(mine.u||0)?it:{})},fu={};
+  const ft=(x,f)=>x.fu?(x.fu[f]||0):(x.u||0); // bez fu = starý zápis, berie sa čas celého zápisu
+  JF.forEach(f=>{const a=ft(mine,f),b=ft(it,f);
+    m[f]=b>a?it[f]:mine[f];fu[f]=Math.max(a,b)});
+  m.fu=fu;m.u=Math.max(mine.u||0,it.u||0);return m}
 function mergeIn(d){
-  const del={...(S.deleted||{})};Object.entries(d.deleted||{}).forEach(([k,v])=>{if(!del[k]||v>del[k])del[k]=v});
+  const del={...(S.deleted||{})};Object.entries(d.deleted&&typeof d.deleted==='object'?d.deleted:{}).forEach(([k,v])=>{if(typeof v==='number'&&v<=Date.now()+864e5&&(!del[k]||v>del[k]))del[k]=v});
   let added=0,updated=0;
   KINDS.forEach(k=>{
     const map=new Map(S[k].map(it=>[it.id,it]));
-    (d[k]||[]).forEach(it=>{if(!it||!it.id)return;const mine=map.get(it.id);
+    (Array.isArray(d[k])?d[k]:[]).forEach(it=>{if(!okItem(k,it))return;const mine=map.get(it.id);
       const gone=del[k+':'+it.id]>=(it.u||0);
-      if(!mine){map.set(it.id,{...it,u:it.u||1});if(!gone)added++}
+      if(!mine){map.set(it.id,{...it,u:+it.u||1});if(!gone)added++}
+      else if(k==='journal'){const m=jMerge(mine,it);if(body(m)!==body(mine)){Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,m);if(!gone)updated++}}
       else if((it.u||0)>(mine.u||0)){const ch=body(it)!==body(mine);Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,it);if(!gone&&ch)updated++}});
     S[k]=[...map.values()].filter(it=>!(del[k+':'+it.id]>=(it.u||0)));
   });
@@ -543,7 +565,7 @@ function applySun(){
   const fmt=t=>t?t.toLocaleTimeString('sk-SK',{hour:'numeric',minute:'2-digit'}):'';
   const L=$('sunLbl');
   if(preview!=null){L.textContent=cap(PREVIEWS[preview][0]);L.classList.add('prev')}
-  else{L.classList.remove('prev');L.textContent=rise&&now<rise?'Východ '+fmt(rise):set&&now<set?'Západ '+fmt(set):'Východ '+fmt(sunTimes(new Date(now.getTime()+864e5)).rise)}
+  else{L.classList.remove('prev');L.textContent=rise&&now<rise?'Východ slnka '+fmt(rise):set&&now<set?'Západ slnka '+fmt(set):'Východ slnka '+fmt(sunTimes(new Date(now.getTime()+864e5)).rise)}
   const pct=Math.round(MOON.k*100),mt=pct>=98?'spln':pct<=2?'nov':`mesiac ${pct} %`;
   if(preview==null&&alt< -6&&MOON.up)L.textContent=cap(mt);
   L.title=`Mesiac: ${pct} % osvetlený, ${MOON.ph<.5?'dorastá':'cúva'}`;
@@ -563,10 +585,10 @@ function dueText(t){
 }
 function row(t,opt={}){
   const [dt,dc]=dueText(t);
-  const tm=t.time&&!t.done?`<span class="du tm">${t.time}</span>`:'';
-  return `<div class="task ${t.hi?'hi':''} ${t.done?'done':''}" data-id="${t.id}">
+  const tm=t.time&&!t.done?`<span class="du tm">${esc(t.time)}</span>`:'';
+  return `<div class="task ${t.hi?'hi':''} ${t.done?'done':''} ${t.cal?'ev':''}" data-id="${esc(t.id)}">
     <span class="mk"></span><button class="chk" data-a="tog" aria-label="${t.done?'Vrátiť':'Dokončiť'}"></button>
-    <div class="bd" data-a="edit"><span class="t">${esc(t.t)}</span>${opt.list?`<span class="ls">${L(t.l).n}</span>`:''}${opt.noDue||t.done?'':`<span class="du ${dc}">${dt}</span>`}${tm}</div></div>`;
+    <div class="bd" data-a="edit"><span class="t">${esc(t.t)}</span>${opt.list?`<span class="ls">${t.cal?'kalendár':L(t.l).n}</span>`:''}${opt.noDue||t.done?'':`<span class="du ${dc}">${dt}</span>`}${tm}</div></div>`;
 }
 function grp(title,items,opt={}){
   if(!items.length)return '';
@@ -588,7 +610,7 @@ function renderTasks(){
   if(S.f==='today'){
     const lt=open.filter(t=>t.due!=null&&t.due<day(0)).sort(sortT),td=open.filter(t=>t.due===day(0)).sort(sortT);
     body=lt.length||td.length?grp('Po termíne',lt,{late:true,list:true})+grp(lt.length?'Dnes':'',td,{list:true,noDue:true})
-      :`<div class="empty"><b>Na dnes je hotovo.</b>${cnt.week?`V najbližších 7 dňoch ${plural(cnt.week,'čaká','čakajú','čaká')} ${cnt.week} ${plural(cnt.week,'úloha','úlohy','úloh')}.`:'Novú úlohu pridáš dole.'}</div>`;
+      :`<div class="empty"><b>${todays.length?'Na dnes je hotovo.':'Na dnes nemáš nič.'}</b>${cnt.week?`V najbližších 7 dňoch ${plural(cnt.week,'čaká','čakajú','čaká')} ${cnt.week} ${plural(cnt.week,'úloha','úlohy','úloh')}.`:'Napíš úlohu dole, napríklad „matika zajtra o 15“.'}</div>`;
   }else if(S.f==='week'){
     body=grp('Po termíne',open.filter(t=>t.due!=null&&t.due<day(0)).sort(sortT),{late:true,list:true});
     for(let i=0;i<=7;i++){const x=new Date(day(i));
@@ -604,13 +626,14 @@ function renderTasks(){
   const doneList=S.tasks.filter(t=>t.done&&(S.f==='today'||S.f==='week'?t.due!=null&&t.due<=day(S.f==='week'?7:0):S.f==='all'||t.l===S.f));
   if(doneList.length)body+=showDone?grp('Dokončené',doneList,{list:true})+`<button class="more" data-a="done">Skryť dokončené</button>`
     :`<button class="more" data-a="done">Dokončené (${doneList.length})</button>`;
+  {const je=S.journal.find(x=>x.d===ymd(day(0)));if(S.f==='today'&&now.getHours()>=19&&!jFilled(je))body=`<button class="more nudge" data-a="journal">Ako sa dnes máš? Zápis do denníka na pol minúty →</button>`+body}
   body+=`<button class="more foot" data-a="calimp">Z kalendára</button><button class="more foot" data-a="backup">Synchronizácia a záloha</button>`;
 
   const keep=$('pTasks').scrollTop;
   $('pTasks').innerHTML=`
     <div class="head"><div class="dial" id="dial">${ringSVG(todays)}</div>
       <div class="htxt"><div class="d">${cap(DN[now.getDay()])}<br>${now.getDate()}. ${MN[now.getMonth()]}</div>
-      <div class="r">${todo?`Na dnes ${plural(todo,'zostáva','zostávajú','zostáva')} ${todo} ${plural(todo,'úloha','úlohy','úloh')}`:'Dnešok je splnený'}${done?`,<br><em>${done} ${plural(done,'hotová','hotové','hotových')}</em>`:''}.${late?`<br>${late} po termíne.`:''}</div></div></div>
+      <div class="r">${todo?`Na dnes ${plural(todo,'zostáva','zostávajú','zostáva')} ${todo} ${plural(todo,'úloha','úlohy','úloh')}`:todays.length?'Dnes máš splnené všetko':'Na dnes nemáš nič'}${done?`,<br><em>${done} ${plural(done,'hotová','hotové','hotových')}</em>`:''}.${late?`<br>${late} po termíne.`:''}</div></div></div>
     <div class="vista" aria-hidden="true"></div>
     <div class="fwrap"><nav class="filters" id="filters">${F.map(([k,n])=>`<button class="${S.f===k?'on':''}" data-f="${k}">${n}${cnt[k]?`<sup>${cnt[k]}</sup>`:''}</button>`).join('')}
       <button class="lbtn ${curL?'on':''} ${menuOpen?'open':''}" data-a="menu" aria-expanded="${menuOpen}">${curL?curL.n:'Zoznamy'}<svg viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1"/></svg></button></nav>
@@ -629,7 +652,7 @@ function renderNotes(focus){
   const ql=q.toLowerCase();
   const ns=S.notes.filter(n=>!ql||(n.t+' '+n.b).toLowerCase().includes(ql)).sort((a,b)=>(b.pin-a.pin)||(b.ts-a.ts));
   $('pNotes').innerHTML=`<label class="nsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="nq" placeholder="Hľadať v poznámkach" value="${esc(q)}"></label>
-    ${ns.length?ns.map(n=>`<button class="note ${n.pin?'pin':''}" data-id="${n.id}"><span class="mk"></span><span class="w">
+    ${ns.length?ns.map(n=>`<button class="note ${n.pin?'pin':''}" data-id="${esc(n.id)}"><span class="mk"></span><span class="w">
       <span class="top"><span class="nt">${esc(n.t||'Bez názvu')}</span><span class="tm">${when(n.ts)}</span></span>
       <span class="pv" style="display:block">${esc((n.b||'').replace(/\n/g,'  ')||'Prázdna poznámka')}</span></span></button>`).join('')
     :`<div class="empty">${ql?'Nič sa nenašlo.':'<b>Zatiaľ žiadne poznámky.</b>Napíš prvú dole.'}</div>`}<button class="more foot" data-a="backup">Synchronizácia a záloha</button>`;
@@ -640,46 +663,56 @@ function renderNotes(focus){
 /* ---------------- journal panel ----------------
    Jeden zápis na deň: nálada a tri krátke otázky. Id je dátum, takže z dvoch zariadení
    sa zápis toho istého dňa spojí do jedného (vyhrá novšia úprava). */
-const MOODS=['ťažký','slabší','v pohode','dobrý','skvelý'];
-const JQ=[['v','Za čo som dnes vďačný','Aj maličkosť sa počíta'],['ok','Čo sa mi dnes podarilo','Jedna vec stačí'],['z','Na čo sa zajtra sústredím','Jedna vec, ktorú urobím'],['b','Čokoľvek ďalšie','Voľne, pre seba']];
+const MOODS=['zlý','horší','v pohode','dobrý','skvelý'];
+const JQ=[['v','Čo bolo dnes dobré','Hoci aj maličkosť'],['ok','Čo sa mi dnes podarilo','Jedna vec stačí'],['z','Čo je zajtra najdôležitejšie','Jedna vec'],['b','Čokoľvek ďalšie (nepovinné)','Voľne, pre seba']];
 const ymd=t=>{const x=new Date(t),p=n=>String(n).padStart(2,'0');return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
 const fromYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const jFilled=e=>e&&(e.mood||JQ.some(([k])=>(e[k]||'').trim()));
 function jEntry(d,create){let e=S.journal.find(x=>x.d===d);
   if(!e&&create){e={id:'j'+d,d,mood:0,v:'',ok:'',z:'',b:'',ts:Date.now()};S.journal.push(e)}return e}
+function jWeek(){const have=new Set(S.journal.filter(jFilled).map(e=>e.d));let n=0;for(let i=0;i>-7;i--)if(have.has(ymd(day(i))))n++;return n}
 function jStreak(){const have=new Set(S.journal.filter(jFilled).map(e=>e.d));
   let t=day(0),n=0;if(!have.has(ymd(t)))t=day(-1);
   while(have.has(ymd(t))){n++;const x=new Date(t);x.setDate(x.getDate()-1);t=x.getTime()}return n}
-function jForm(e,d){
-  return `<div class="mood" data-d="${d}">${MOODS.map((m,i)=>`<button data-mood="${i+1}" class="${e&&e.mood===i+1?'on':''}"><i></i>${m}</button>`).join('')}</div>
-    ${JQ.map(([k,l,ph])=>`<label class="jq"><span>${l}</span><textarea rows="1" data-q="${k}" data-d="${d}" placeholder="${ph}">${esc(e?e[k]:'')}</textarea></label>`).join('')}`;
+function jForm(e,d,extra){
+  return `<div class="mood" data-d="${esc(d)}">${MOODS.map((m,i)=>`<button data-mood="${i+1}" class="${e&&e.mood===i+1?'on':''}"><i></i>${m}</button>`).join('')}</div>
+    ${JQ.map(([k,l,ph])=>`<label class="jq ${k==='b'?'opt2':''}"><span>${l}</span><textarea rows="1" data-q="${k}" data-d="${esc(d)}" placeholder="${ph}">${esc(e?e[k]:'')}</textarea>${extra&&extra[k]||''}</label>`).join('')}`;
 }
 function jBind(root,after){
   const grow=a=>{a.style.height='auto';a.style.height=a.scrollHeight+'px'};
   root.querySelectorAll('textarea[data-q]').forEach(a=>{grow(a);
-    a.oninput=()=>{const e=jEntry(a.dataset.d,true);e[a.dataset.q]=a.value;e.ts=Date.now();grow(a);save();after&&after()}});
+    a.oninput=()=>{const e=jEntry(a.dataset.d,true);e[a.dataset.q]=a.value;e.ts=Date.now();(e.fu=e.fu||{})[a.dataset.q]=Date.now();grow(a);jTidy(e);save();after&&after()}});
   root.querySelectorAll('.mood').forEach(m=>m.onclick=ev=>{const b=ev.target.closest('[data-mood]');if(!b)return;
-    const e=jEntry(m.dataset.d,true),v=+b.dataset.mood;e.mood=e.mood===v?0:v;e.ts=Date.now();save();
+    const e=jEntry(m.dataset.d,true),v=+b.dataset.mood;e.mood=e.mood===v?0:v;e.ts=Date.now();(e.fu=e.fu||{}).mood=Date.now();jTidy(e);save();
     m.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.mood===e.mood));after&&after()});
 }
+function jTidy(e){if(!jFilled(e)){const i=S.journal.indexOf(e);if(i>=0)S.journal.splice(i,1)}} // prázdny zápis netreba držať ani synchronizovať
 function jPreview(e){return JQ.map(([k])=>(e[k]||'').trim()).filter(Boolean).join(' · ').replace(/\n/g,' ')||'Len nálada'}
 function renderJournal(){
   const el=$('pJournal');
   if(el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return; // nerušiť počas písania
-  const now=new Date(),today=ymd(day(0)),e=jEntry(today),streak=jStreak();
+  const now=new Date(),today=ymd(day(0)),e=jEntry(today),week=jWeek();
+  // most medzi úlohami a denníkom: dnes splnené vlastné úlohy a zajtrajšia vec ako úloha
+  const doneToday=S.tasks.filter(t=>t.done&&!t.cal&&(t.u||0)>=day(0)).map(t=>t.t).slice(0,5);
+  const extra={ok:doneToday.length?`<button class="jchip" data-j="done">+ Dnes si splnil: ${esc(doneToday.join(', '))}</button>`:'',
+    z:e&&(e.z||'').trim()&&e.zTask!==e.z.trim()?`<button class="jchip" data-j="task">+ Pridať ako úlohu na zajtra</button>`:''};
   const past=S.journal.filter(x=>x.d!==today&&jFilled(x)).sort((a,b)=>a.d<b.d?1:-1);
   const total=past.length+(jFilled(e)?1:0);
   el.innerHTML=`<div class="jhead"><div class="d">${cap(DN[now.getDay()])}, ${now.getDate()}. ${MN[now.getMonth()]}</div>
-      <div class="r">${streak?`<em>${streak} ${plural(streak,'deň','dni','dní')} v rade</em> · `:''}${total?`${total} ${plural(total,'zápis','zápisy','zápisov')}`:'Prvý zápis. Stačí pár slov.'}</div></div>
+      <div class="r">${week?`<em>${week} zo 7 dní</em> · `:''}${total?`${total} ${plural(total,'zápis','zápisy','zápisov')}`:'Prvý zápis. Stačí pár slov.'}</div></div>
     <div class="gh"><span>Ako sa dnes máš</span></div>
-    ${jForm(e,today)}
+    ${jForm(e,today,extra)}
     <div class="jsaved" id="jsaved">${jFilled(e)?'Uložené':''}</div>
     ${past.length?`<div class="gh"><span>Predchádzajúce dni</span><span>${past.length}</span></div>`+past.map(x=>{const t=fromYmd(x.d),dd=new Date(t),df=diff(t);
-      return `<button class="jent" data-d="${x.d}"><span class="mk" style="--m:${x.mood||0}"></span><span class="w"><span class="top">
-        <span class="nt">${df===-1?'Včera':cap(DN[dd.getDay()])+' '+dd.getDate()+'. '+(dd.getMonth()+1)+'.'}</span><span class="tm">${x.mood?MOODS[x.mood-1]:''}</span></span>
+      return `<button class="jent" data-d="${esc(x.d)}"><span class="mk" style="--m:${+x.mood||0}"></span><span class="w"><span class="top">
+        <span class="nt">${df===-1?'Včera':cap(DN[dd.getDay()])+' '+dd.getDate()+'. '+(dd.getMonth()+1)+'.'}</span><span class="tm">${MOODS[x.mood-1]||''}</span></span>
         <span class="pv">${esc(jPreview(x))}</span></span></button>`}).join(''):''}`;
   let st;jBind(el,()=>{clearTimeout(st);$('jsaved').textContent='Ukladám…';st=setTimeout(()=>{const j=$('jsaved');if(j)j.textContent='Uložené'},600)});
   el.querySelectorAll('.jent').forEach(b=>b.onclick=()=>openDay(b.dataset.d));
+  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=ev=>{ev.preventDefault();
+    if(b.dataset.j==='done'){const a=el.querySelector('textarea[data-q=ok]');a.value=(a.value.trim()?a.value.trim()+'\n':'')+doneToday.join(', ');a.oninput();b.remove()}
+    if(b.dataset.j==='task'){const x=jEntry(today,true),txt=x.z.trim();S.tasks.push({id:'t'+Date.now(),t:txt,l:'os',hi:false,due:day(1),time:null,done:false,note:'Z denníka'});
+      x.zTask=txt;save();renderTasks();b.remove();snack('Úloha na zajtra pridaná')}});
 }
 function openDay(d){
   const t=fromYmd(d),x=new Date(t);
@@ -703,7 +736,7 @@ $('pager').addEventListener('scroll',()=>{
   const pg=$('pager'),p=pg.scrollLeft/pg.clientWidth;setLine(p);
   const np=Math.round(p);if(np!==page){page=np;
     $('switch').querySelectorAll('button[data-p]').forEach((x,i)=>x.classList.toggle('on',i===page));
-    $('dock').classList.toggle('off',page===2);if(page===2)$('qi').blur();
+    $('dock').classList.toggle('off',page===2);$('app').classList.toggle('nodock',page===2);if(page===2)renderJournal();if(page===2)$('qi').blur();
     $('qi').placeholder=page?'Nová poznámka':'Pridať úlohu';updParse()}
 },{passive:true});
 $('switch').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('pager').scrollTo({left:+b.dataset.p*$('pager').clientWidth,behavior:'smooth'})};
@@ -757,6 +790,7 @@ $('pTasks').onclick=e=>{
   if(a.dataset.a==='done'){showDone=!showDone;renderTasks();return}
   if(a.dataset.a==='backup'){openBackup();return}
   if(a.dataset.a==='calimp'){calImport();return}
+  if(a.dataset.a==='journal'){goPage(2);return}
   const r=a.closest('.task'),t=S.tasks.find(x=>x.id===r.dataset.id);
   if(a.dataset.a==='tog'){
     t.done=!t.done;save();r.classList.toggle('done',t.done);
@@ -771,7 +805,7 @@ function parse(s){
   let t=' '+s+' ',due=S.f==='today'?0:null,hi=false,l=LISTS.some(x=>x.id===S.f)?S.f:'os';
   const R=[[/\s(dnes)\s/i,0],[/\s(zajtra)\s/i,1],[/\s(pozajtra)\s/i,2],[/\s(o týždeň)\s/i,7]];
   for(const [r,d] of R)if(r.test(t)){due=d;t=t.replace(r,' ')}
-  DN.forEach((dn,i)=>{const r=new RegExp('\\s(v |vo )?'+dn+'\\s','i');if(r.test(t)){let d=(i-new Date().getDay()+7)%7||7;due=d;t=t.replace(r,' ')}});
+  DN.forEach((dn,i)=>{const r=new RegExp('\\s(v |vo )?'+dn+'\\s','i');if(r.test(t)){let d=(i-new Date().getDay()+7)%7;due=d;t=t.replace(r,' ')}});
   let time=null;
   const tr=t.match(/\s(?:o\s+|o\s*)?(\d{1,2})(?::|\.)(\d{2})(?=\s)/i)||t.match(/\so\s+(\d{1,2})(?=\s)/i);
   if(tr){const h=+tr[1],m=tr[2]?+tr[2]:0;if(h<24&&m<60){time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');t=t.replace(tr[0],' ');if(due==null)due=0}}
@@ -825,7 +859,9 @@ function editTask(t){
     if(c){const g=c.parentElement;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===c));const v=c.dataset.v;
       st[g.dataset.ch]=g.dataset.ch==='l'?v:v==='x'?'x':+v;if(g.dataset.ch==='due')calUpd();return}
     const s=e.target.closest('[data-s]');if(!s)return;
-    if(s.dataset.s==='ok'){t.t=$('et').value.trim()||t.t;t.note=$('en').value.trim();t.hi=!!st.hi;t.l=st.l;t.due=st.due==='x'?null:day(st.due);t.time=$('etm').value||null;save()}
+    if(s.dataset.s==='ok'){const was=body(t);t.t=$('et').value.trim()||t.t;t.note=$('en').value.trim();t.hi=!!st.hi;t.l=st.l;t.due=st.due==='x'?null:day(st.due);t.time=$('etm').value||null;
+      if(t.gc&&body(t)!==was)t.keep=true; // upravenú úlohu z kalendára už kalendár nezmaže
+      save()}
     if(s.dataset.s==='del'){const i=S.tasks.indexOf(t);S.tasks.splice(i,1);save();snack('Úloha vymazaná',()=>{S.tasks.splice(i,0,t);save();renderTasks()})}
     closeSheet();renderTasks();
   };
@@ -860,7 +896,7 @@ const Sync=window.Sync=(()=>{
   const CK=KEY+'-sync';
   let cfg=null;try{cfg=JSON.parse(localStorage.getItem(CK))}catch(e){}
   if(cfg&&!cfg.key)cfg=null;
-  let busy=false,again=false,sendT=null,state=cfg?'idle':'off',err='';
+  let busy=false,again=false,sendT=null,state=cfg?'idle':'off',err='',confirmOff=false;
   const saveCfg=()=>{try{if(cfg)localStorage.setItem(CK,JSON.stringify(cfg));else localStorage.removeItem(CK)}catch(e){}};
   async function call(a,extra,key=cfg&&cfg.key){
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
@@ -879,15 +915,16 @@ const Sync=window.Sync=(()=>{
     if(!navigator.onLine){state='offline';ui();return}
     busy=true;state='busy';ui();clearTimeout(sendT);
     try{
-      let r=await call('pull'),changes=0;
-      for(let i=0;i<4;i++){
+      let r=await call('pull'),changes=0,done=false;
+      for(let i=0;i<4&&!done;i++){
         if(r.data){const m=mergeIn(r.data);changes+=m.added+m.updated}
         const mine=payload();
-        if(canon(mine)===canon(r.data))break;
+        if(canon(mine)===canon(r.data)){done=true;break}
         const p=await call('push',{base:r.rev,data:mine});
-        if(p.ok)break;
+        if(p.ok){done=true;break}
         r=p; // medzitým zapísalo iné zariadenie: spoj aj jeho zmeny a skús znova
       }
+      if(!done)throw new Error('iné zariadenie práve zapisuje, skúsim znova');
       if(changes){renderAll();snack(`Zosynchronizované: ${changes} ${plural(changes,'zmena','zmeny','zmien')} z druhého zariadenia`)}
       if(cfg){cfg.last=Date.now();saveCfg()}state='idle';err='';
     }catch(e){state='error';err=String(e.message||e)}
@@ -912,13 +949,13 @@ const Sync=window.Sync=(()=>{
     return '';
   }
   function boxHTML(){
-    if(!cfg)return `<div class="opt"><span>Synchronizácia<br><small class="bkw">Vlož kód Jaskyne a mobil s počítačom sa budú synchronizovať samy, aj s Google Kalendárom</small></span>
+    if(!cfg)return `<div class="opt"><span>Synchronizácia<br><small class="bkw">Vlož kód Jaskyne. Mobil a počítač sa potom budú synchronizovať samy, spolu s Google Kalendárom</small></span>
       <button class="cal" data-s="sconn">Vložiť kód</button></div>`;
     const st=state==='busy'?'synchronizujem…':state==='error'?'nedá sa spojiť ('+esc(err)+')':state==='offline'?'bez internetu, dobehne neskôr':'zosynchronizované '+whenTxt(cfg.last);
     return `<div class="opt"><span>Synchronizácia zapnutá<br><small class="bkw">${cap(st)}${cfg.calAt?`<br>Kalendár načítaný ${whenTxt(cfg.calAt)}`:''}</small></span>
       <button class="cal" data-s="snow">Teraz</button></div>
       <div class="opt"><span>Ďalšie zariadenie<br><small class="bkw">Skopíruj kód a vlož ho v Jaskyni na druhom zariadení</small></span>
-      <span class="ch"><button data-s="scopy">Kopírovať kód</button><button data-s="soff">Odpojiť</button></span></div>`;
+      <span class="ch" style="gap:22px"><button data-s="scopy">Kopírovať kód</button><button data-s="soff">Odpojiť</button></span></div>`;
   }
   async function act(a){
     const msg=t=>{const m=$('bkmsg');if(m)m.textContent=t};
@@ -930,10 +967,11 @@ const Sync=window.Sync=(()=>{
     if(a==='snow'){await run();try{const r=await cal(true);if(r)msg('Kalendár: '+calReport(r))}catch(e){msg('Kalendár sa nedá načítať.')}}
     if(a==='scopy'){try{await navigator.clipboard.writeText('JSK-'+cfg.key);msg('Kód je skopírovaný. Pošli si ho do druhého zariadenia a vlož ho tam.')}
       catch(e){msg('Kód: JSK-'+cfg.key)}}
-    if(a==='soff'){cfg=null;saveCfg();state='off';msg('Synchronizácia je vypnutá. Dáta ostali v tomto zariadení.')}
+    if(a==='soff'&&!confirmOff){confirmOff=true;msg('Naozaj odpojiť? Ťukni na „Odpojiť“ ešte raz.');setTimeout(()=>confirmOff=false,5000);return}
+    if(a==='soff'){confirmOff=false;cfg=null;saveCfg();state='off';msg('Synchronizácia je vypnutá. Dáta ostali v tomto zariadení.')}
     ui();
   }
-  function changed(){if(!cfg)return;clearTimeout(sendT);sendT=setTimeout(run,1500)}
+  function changed(){if(!cfg)return;clearTimeout(sendT);sendT=setTimeout(run,3000)}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();else if(sendT){clearTimeout(sendT);run()}});
   addEventListener('online',()=>run());
   setInterval(()=>{if(document.visibilityState==='visible')run()},2*6e4);
@@ -959,8 +997,18 @@ function icsExpand(rule,s,from,to){
   const until=un?(un.all?un.t+864e5-1:un.t):Infinity,out=[],st=new Date(s);let n=0,guard=0;
   const take=t=>{if(t<s)return true;n++;if(n>cnt||t>until)return false;if(t>=from&&t<to)out.push(t);return t<to};
   const at=(y,mo,d)=>new Date(y,mo,d,st.getHours(),st.getMinutes(),st.getSeconds()).getTime();
+  const DAYS={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+  if(R.FREQ==='MONTHLY'&&R.BYDAY){ // napr. 2TU = druhý utorok, -1FR = posledný piatok
+    const rules=R.BYDAY.split(',').map(x=>{const m=x.match(/^([+-]?\d+)?([A-Z]{2})$/);return m?{n:+(m[1]||0),wd:DAYS[m[2]]}:null}).filter(Boolean);
+    for(let i=0;guard++<2400;i+=iv){
+      const y=st.getFullYear(),mo=st.getMonth()+i,first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),ts=[];
+      rules.forEach(({n,wd})=>{const all=[];for(let d=1;d<=dim;d++)if(new Date(y,mo,d).getDay()===wd)all.push(d);
+        (n===0?all:[n>0?all[n-1]:all[all.length+n]]).forEach(d=>{if(d)ts.push(at(first.getFullYear(),first.getMonth(),d))})});
+      ts.sort((a,b)=>a-b);let go=true;for(const t of ts)if(!take(t)){go=false;break}
+      if(!go||first.getTime()>to)break}
+    return out;
+  }
   if(R.FREQ==='WEEKLY'){
-    const DAYS={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
     const days=(R.BYDAY?R.BYDAY.split(',').map(x=>DAYS[x.replace(/[^A-Z]/g,'')]).filter(x=>x!=null):[st.getDay()]).sort((a,b)=>((a+6)%7)-((b+6)%7));
     const ws=new Date(st.getFullYear(),st.getMonth(),st.getDate()-((st.getDay()+6)%7));
     for(let w=0;guard++<5000;w+=iv){
@@ -968,7 +1016,8 @@ function icsExpand(rule,s,from,to){
       let go=true;for(const d of days){const t=at(base.getFullYear(),base.getMonth(),base.getDate()+((d+6)%7));if(!take(t)){go=false;break}}
       if(!go)break}
   }else{
-    for(let i=0;guard++<5000;i+=iv){
+    let i0=0;if(R.FREQ==='DAILY'&&!R.COUNT&&from>s)i0=Math.max(0,Math.floor((from-s)/864e5/iv)-2)*iv; // preskoč staré dni
+    for(let i=i0;guard++<5000;i+=iv){
       const t=R.FREQ==='DAILY'?at(st.getFullYear(),st.getMonth(),st.getDate()+i):R.FREQ==='MONTHLY'?at(st.getFullYear(),st.getMonth()+i,st.getDate())
         :R.FREQ==='YEARLY'?at(st.getFullYear()+i,st.getMonth(),st.getDate()):null;
       if(t==null){take(s);break}
@@ -994,7 +1043,7 @@ function icsEvents(txt,from,to){
     if(!e.DTSTART||(e.STATUS&&e.STATUS.v==='CANCELLED'))return;
     const s=icsDate(e.DTSTART.v,e.DTSTART.p);if(!s)return;
     const en=e.DTEND?icsDate(e.DTEND.v,e.DTEND.p):null,dur=en?Math.max(0,en.t-s.t):s.all?864e5:0;
-    const starts=e.RRULE&&!e['RECURRENCE-ID']?icsExpand(e.RRULE.v,s.t,from,to):(s.t>=from&&s.t<to?[s.t]:[]);
+    const starts=e.RRULE&&!e['RECURRENCE-ID']?icsExpand(e.RRULE.v,s.t,from-dur,to):(s.t+dur>from&&s.t<to?[s.t]:[]);
     starts.forEach(t=>{
       if(e.RRULE&&!e['RECURRENCE-ID']&&(e.ex.includes(t)||(e.UID&&moved.has(e.UID.v+'@'+t))))return;
       out.push({t:icsText(e.SUMMARY&&e.SUMMARY.v)||'Udalosť',s:new Date(t),e:new Date(t+dur),all:s.all,cal:''})});
@@ -1008,14 +1057,15 @@ const hashId=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>
 function calApply(items,full){
   const t0=day(0),t8=day(8),now=Date.now(),keys=new Set();let added=0,removed=0;
   items.forEach(ev=>{
-    const d0=new Date(ev.s);d0.setHours(0,0,0,0);const due=d0.getTime();
+    const d0=new Date(ev.s);d0.setHours(0,0,0,0);let due=d0.getTime(),started=false;
+    if(due<t0&&ev.e.getTime()>t0){due=t0;started=true} // viacdňová udalosť, ktorá už beží
     if(due<t0||due>=t8)return;
-    const time=ev.all?null:String(ev.s.getHours()).padStart(2,'0')+':'+String(ev.s.getMinutes()).padStart(2,'0');
+    const time=ev.all||started?null:String(ev.s.getHours()).padStart(2,'0')+':'+String(ev.s.getMinutes()).padStart(2,'0');
     const key='gc:'+ev.t+'@'+due+'@'+(time||'');keys.add(key);
-    if(S.tasks.some(x=>x.gc===key)||(!ev.all&&ev.e.getTime()<now))return;
+    if(S.tasks.some(x=>x.gc===key)||S.deleted['tasks:'+hashId(key)]||(!ev.all&&ev.e.getTime()<now))return;
     S.tasks.push({id:hashId(key),t:ev.t,l:'os',hi:false,due,time,done:false,note:ev.cal?'Z kalendára: '+ev.cal:'Z kalendára',gc:key,cal:true});added++});
   if(full)for(let i=S.tasks.length-1;i>=0;i--){const x=S.tasks[i];
-    if(x.gc&&!x.done&&x.due>=t0&&x.due<t8&&!keys.has(x.gc)){S.tasks.splice(i,1);removed++}}
+    if(x.gc&&!x.done&&!x.keep&&x.due>=t0&&x.due<t8&&!keys.has(x.gc)){S.tasks.splice(i,1);removed++}}
   if(added||removed){save();renderTasks()}
   return {added,removed,total:keys.size};
 }
@@ -1038,7 +1088,7 @@ async function calImport(){
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
   if(txt&&/JASKYNA/.test(txt)){snack(cap(calReport(calText(txt))));return}
   openSheet(`<div class="sbar"><span class="l">Z kalendára</span><button data-close data-s="x">Zavrieť</button></div>
-    <p class="bk">Najjednoduchšie je zapnúť synchronizáciu v „Synchronizácia a záloha“: kalendár sa potom načíta sám. Bez nej spusti skratku <b>Jaskyňa kalendár</b> a vlož sem, čo skopírovala.</p>
+    <p class="bk">Najjednoduchšie je zapnúť synchronizáciu v časti „Synchronizácia a záloha“ úplne dole v zozname. Kalendár sa potom načíta sám. Ak ju nemáš zapnutú a máš v iPhone skratku <b>Jaskyňa kalendár</b>, spusti ju a vlož sem text, ktorý skopírovala.</p>
     <textarea class="tx" id="calt" placeholder="Sem vlož text zo skratky" style="min-height:120px;border:1px solid var(--hair);border-radius:12px;padding:12px"></textarea>
     <div class="opt"><span id="calmsg"></span><button class="cal" data-s="go">Načítať</button></div>`);
   $('sheet').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;
@@ -1048,10 +1098,10 @@ async function calImport(){
 function openBackup(){
   const n=S.tasks.length,m=S.notes.length,j=S.journal.length;
   openSheet(`<div class="sbar"><span class="l">Synchronizácia a záloha</span><button data-close data-s="x">Hotovo</button></div>
-    <p class="bk">V Jaskyni je ${n} ${plural(n,'úloha','úlohy','úloh')}, ${m} ${plural(m,'poznámka','poznámky','poznámok')} a ${j} ${plural(j,'zápis','zápisy','zápisov')} v denníku. ${Sync.on?'Synchronizujú sa medzi tvojimi zariadeniami a Google Kalendár sa načítava sám.':'Zatiaľ sú len v tomto zariadení.'} Záloha do súboru je poistka navyše, pri načítaní sa spojí s tým, čo je tu.</p>
+    <p class="bk">V Jaskyni ${plural(n,'je','sú','je')} ${n} ${plural(n,'úloha','úlohy','úloh')}, ${m} ${plural(m,'poznámka','poznámky','poznámok')} a ${j} ${plural(j,'zápis','zápisy','zápisov')} v denníku. ${Sync.on?'Synchronizujú sa medzi tvojimi zariadeniami a Google Kalendár sa načítava sám.':'Zatiaľ sú len v tomto zariadení.'} Záloha do súboru je poistka navyše. Pri načítaní sa spojí s tým, čo už v appke máš.</p>
     <div id="syncBox">${Sync.boxHTML()}</div>
-    <div class="opt"><span>Poslať zálohu<br><small class="bkw">${S.lastBackup?"Naposledy "+whenTxt(S.lastBackup):"Zatiaľ si ju neposlal"}</small></span><button class="cal" data-s="share">Na Google Disk</button></div>
-    <div class="opt"><span>Načítať zálohu z Disku<br><small class="bkw">Spojí ju s tým, čo je tu</small></span><label class="cal">Vybrať súbor<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+    <div class="opt"><span>Uložiť zálohu<br><small class="bkw">${S.lastBackup?"Naposledy "+whenTxt(S.lastBackup):"Zatiaľ si ju neposlal"}</small></span><button class="cal" data-s="share">Na Google Disk</button></div>
+    <div class="opt"><span>Načítať zálohu zo súboru<br><small class="bkw">Spojí ju s tým, čo už v appke máš</small></span><label class="cal">Vybrať súbor<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
     <p class="bk small" id="bkmsg"></p>`);
   $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';
     let d;try{d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.notes))throw 0}
@@ -1086,9 +1136,12 @@ function openNote(n,focusBody){
 }
 
 let snT;function snack(m,undo){$('snackT').textContent=m;$('snackU').style.display=undo?'':'none';$('snack').classList.add('on');
-  $('snackU').onclick=()=>{$('snack').classList.remove('on');undo&&undo()};clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),3000)}
+  $('snackU').onclick=()=>{$('snack').classList.remove('on');undo&&undo()};clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),5000)}
 
-function renderAll(){renderTasks();renderNotes();renderJournal()}
+function renderAll(){renderTasks();if(document.activeElement!==$('nq'))renderNotes();renderJournal()}
+let shownDay=day(0); // po polnoci prepni Dnes, denník aj kalendár na nový deň
+function dayCheck(){if(day(0)!==shownDay){shownDay=day(0);renderAll();Sync.cal(true).catch(()=>{})}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayCheck()});setInterval(dayCheck,6e4);
 applySun();renderAll();setLine(0);
 document.fonts&&document.fonts.ready.then(()=>setLine(page));
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
