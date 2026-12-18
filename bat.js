@@ -1,7 +1,7 @@
-/* Ušiak, netopier Jaskyne. Jedna kresba pre všetky nálady: nálada je atribút data-m a CSS
-   plynulo posúva časti (póza, uši, krídla, oči, ústa). Reakcie idú cez WAAPI na vlastných
-   vnorených skupinách, aby sa nebili s náladou ani s dýchaním.
-   Bat.mount(el) Bat.set(mood) Bat.react(kind) Bat.svg(mood) Bat.icon(mood) */
+/* Ušiak, netopier Jaskyne: tmavá silueta so svietiacimi očami, bez tváričky. Nálada je atribút data-m,
+   sila série data-l (0 až 4: postupne sa rozžiaria uši, krídla, znak na hrudi a kruh za ním).
+   CSS plynulo posúva časti, reakcie idú cez WAAPI na vnorených skupinách, aby sa nebili s náladou.
+   Bat.mount(el) Bat.set(mood,level) Bat.react(kind) Bat.svg(mood) Bat.icon(mood) Bat.level(dni) */
 (function(){
 'use strict';
 const MOODS=['spi','caka','rad','super','nervozny'];
@@ -9,7 +9,7 @@ const ok=m=>MOODS.includes(m)?m:'caka';
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- farby odvodené z palety appky ---------- */
-const FALL={ivory:'#D9A27A',onacc:'#080504',gold:'#D9733F','gold-lo':'#6B3A20',ash:'#8A6248',ash2:'#4A3324',ember:'#B9483A'};
+const FALL={ivory:'#D9A27A',onacc:'#080504',gold:'#D9733F','gold-lo':'#6B3A20',ember:'#B9483A'};
 const rgb=s=>{s=s.trim();
   if(s[0]==='#'){if(s.length===4)s='#'+[...s.slice(1)].map(c=>c+c).join('');return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16))}
   const m=s.match(/[\d.]+/g);return m&&m.length>2?m.slice(0,3).map(Number):null};
@@ -20,16 +20,14 @@ let last='';
 function paint(){
   const cs=getComputedStyle(document.documentElement),c={};
   for(const k in FALL)c[k]=rgb(cs.getPropertyValue('--'+k))||rgb(FALL[k]);
-  const night=lum(c.ivory)>lum(c.onacc),cream=[255,244,228];
-  const body=night?mix(c['gold-lo'],c.gold,.55):mix(c.gold,c.ash,.28);
+  const night=lum(c.ivory)>lum(c.onacc),amber=[255,190,92],dark=night?mix(c['gold-lo'],c.gold,.2):mix(c.ivory,c.gold,.18);
   const v={
-    body,
-    wing:night?mix(c['gold-lo'],c.gold,.12):mix(c.gold,c.ash2,.38),
-    rim:night?mix(c.gold,c.ivory,.6):mix(c.gold,c.ivory,.65),
-    lite:night?mix(c.gold,c.ivory,.7):mix(c.ash2,c.onacc,.35),
-    eye:night?mix(c.ivory,cream,.6):c.onacc,
-    ink:night?c.onacc:c.ivory,
-    blush:c.ember
+    body:dark,
+    wing:night?mix(dark,c.onacc,.32):mix(dark,c.gold,.3),
+    line:night?mix(dark,c.gold,.45):mix(dark,amber,.3),
+    glow:night?mix(c.gold,amber,.55):mix(amber,c.gold,.12),
+    eye:night?mix(amber,[255,244,228],.35):amber,
+    warn:night?[240,96,62]:[255,122,84]
   };
   const css=':root{'+Object.keys(v).map(k=>`--bat-${k}:rgb(${v[k].join(',')})`).join(';')+'}';
   if(css!==last)colors.textContent=last=css;
@@ -37,94 +35,70 @@ function paint(){
 
 /* ---------- kresba, viewBox 0 0 120 120 ---------- */
 const two=s=>`<g transform="matrix(-1 0 0 1 120 0)">${s}</g><g>${s}</g>`;
-const EAR=`<g class="b-ear"><g class="b-tw"><path class="b-body" d="M62 45C63 24 75 8 95 5C103 23 100 42 85 57Z"/><path class="b-lite" d="M71 42C73 28 80 18 91 14C94 27 91 38 82 48Z"/></g></g>`;
-const WING=`<g class="b-wing"><g class="b-flap"><path class="b-mem" d="M80 60C88 44 101 33 117 31C113 43 114 52 117 62C108 60 103 65 102 75C95 72 88 76 84 84Z"/><path class="b-bone" d="M82 62C91 47 102 37 115 33M83 63C95 55 106 56 115 60M83 65C91 64 97 68 101 73"/></g></g>`;
-const FOOT=`<path class="b-foot" d="M69 95v6.500M75.500 93v6.500"/>`;
-const WRAP=`<g class="b-wrap"><path class="b-mem" d="M90 55C83 69 72 75 54 79C47 85 46 93 50 98C72 102 98 88 90 55Z"/><path class="b-bone" d="M89 62C84 78 72 85 54 86M88 72C82 86 70 92 54 92"/></g>`;
-const EYE=x=>`<g transform="translate(${x} 60)"><g class="b-open"><g class="b-blink"><circle class="b-eye" r="11.2"/><g class="b-look"><circle class="b-ink" r="7.4"/><circle class="b-eye" cx="2.6" cy="-2.9" r="2.5"/><circle class="b-eye" cx="-2.6" cy="3" r="1.2"/></g></g></g>`+
-  `<path class="b-arc b-joy" d="M-8.5 3.5Q0 -10 8.5 3.5"/><path class="b-arc b-shut" d="M-8.5 -1Q0 8 8.5 -1"/></g>`;
-const draw=(m,live)=>`<svg class="bat${live?' bat-live':''}" data-m="${m}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`+
-`<path class="b-branch" d="M24 9C44 6 72 11 96 7M82 8.800L89 2.500"/>`+
-`<g class="b-react"><g class="b-pose"><g class="b-breath">`+
-two(WING)+two(FOOT)+two(EAR)+
-`<path class="b-body" d="M60 37C64 37 66 39 68 40C83 43 91 55 91 69C91 87 78 98 60 98C42 98 29 87 29 69C29 55 37 43 52 40C54 39 55 33 59 31C59 34 59 36 60 37Z"/>`+
-`<g class="b-blush"><ellipse cx="38" cy="75" rx="5.500" ry="3.500"/><ellipse cx="82" cy="75" rx="5.500" ry="3.500"/></g>`+
-`<ellipse class="b-lite" cx="60" cy="80" rx="15.500" ry="10.500"/>`+
-EYE(46.8)+EYE(73.2)+
-`<path class="b-ink" d="M55.800 73.500C55.800 71 64.200 71 64.200 73.500C64.200 75.500 61.500 77 60 77C58.500 77 55.800 75.500 55.800 73.500Z"/>`+
-`<path class="b-m b-m-caka" d="M56 82.500Q60 85 64 82.500"/>`+
-`<g class="b-m b-m-rad"><path d="M51.500 79.500Q60 89.500 68.500 79.500"/><path class="b-eye b-fang" d="M63 84.300l3-1.900l.2 4.300z"/></g>`+
-`<g class="b-m b-m-super"><path class="b-ink" d="M50.500 79.500Q60 82 69.500 79.500C69.500 87 65.500 91 60 91C54.500 91 50.500 87 50.500 79.500Z"/><path class="b-tongue" d="M55 88.500Q60 83.500 65 88.500Q60 92 55 88.500Z"/><path class="b-eye b-fang" d="M63 81l4-.7l-1.400 4z"/></g>`+
-`<path class="b-m b-m-nerv" d="M51.500 84q2.830-4.500 5.670 0t5.670 0t5.670 0"/>`+
-two(WRAP)+
-`<g class="b-drop"><path class="b-eye" d="M94 36C98 42 100 45 100 48.500A6 6 0 0 1 88 48.500C88 45 90 42 94 36Z"/></g>`+
-`</g></g></g>`+
-`<g class="b-zzz"><path d="M96 40h7l-7 8h7"/><path d="M106 24h9l-9 10h9"/></g></svg>`;
+const EAR='<g class="b-ear"><g class="b-tw"><path class="b-body" d="M63 37C68 25 74 13 81 4C88 17 89 33 81 47L66 50Z"/><path class="b-in" d="M72 37C75 28 78 21 81 15C84 24 83 33 79 41Z"/></g></g>';
+const WING='<g class="b-wing"><g class="b-flap"><path class="b-mem" d="M68 64C77 52 88 39 105 29C107 44 112 57 119 71C109 67 102 69 98 80C91 75 84 78 81 89C78 85 74 83 69 84Z"/><path class="b-bone" d="M105 30C104 47 101 63 98 79M104 31C95 48 87 67 81 87M103 31C92 41 80 54 70 66"/></g></g>';
+const CLOAK='<g class="b-cloak"><path class="b-mem" d="M59 59C73 57 85 62 88 73C91 88 81 103 66 116C64 110 62 106 59 103Z"/><path class="b-bone" d="M85 69C83 85 76 100 67 113M74 63C74 80 70 96 64 108"/></g>';
+const EYE='<g transform="translate(70.500 47.500) rotate(-17)"><path class="b-eye b-open" d="M-7.200 1C-4 -4.600 3.500 -5 7.600 -1.600C5 3.600 -2.500 4.800 -7.200 1Z"/><path class="b-shut" d="M-6.500 0Q0 3.600 7 -1"/></g>';
+const draw=(m,live,l=0)=>`<svg class="bat${live?' bat-live':''}" data-m="${m}" data-l="${l}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`+
+'<g class="b-halo"><circle cx="60" cy="62" r="55"/><circle cx="60" cy="62" r="55" class="b-dots"/></g>'+
+'<path class="b-branch" d="M28 5C48 3 72 7 94 4"/>'+
+'<g class="b-react"><g class="b-pose"><g class="b-breath">'+
+two(WING)+
+'<path class="b-body" d="M60 54C71 54 77 61 77 72C77 86 69 98 63 105L60 113L57 105C51 98 43 86 43 72C43 61 49 54 60 54Z"/>'+
+two(CLOAK)+
+'<path class="b-sig" d="M60.500 70C66 76 68 80 66.500 85.500C65.500 89 63 91 60 91C57 91 54.500 89 53.500 85.500C52.500 82 54 79.500 56 77.500C56.500 79.500 57.500 80.500 58.500 80.500C58 76.500 59 73 60.500 70Z"/>'+
+'<g class="b-head">'+two(EAR)+'<path class="b-body" d="M60 31C71 31 81 36 83 45C81 55 71 63 60 69C49 63 39 55 37 45C39 36 49 31 60 31Z"/>'+
+'<g class="b-eyes"><g class="b-blink">'+two(EYE)+'</g></g></g>'+
+'</g></g></g></svg>';
 
 const on=(sel,...m)=>m.map(x=>`.bat[data-m="${x}"] ${sel}`).join(',');
 style.textContent=`
 .bat{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
-.bat *{transition:transform .55s cubic-bezier(.34,1.35,.5,1),opacity .28s,fill 1.2s,stroke 1.2s}
-.bat path,.bat circle,.bat ellipse{stroke-linecap:round;stroke-linejoin:round}
-.bat .b-body{fill:var(--bat-body);stroke:var(--bat-rim);stroke-width:2}
-.bat .b-mem{fill:var(--bat-wing);stroke:var(--bat-rim);stroke-width:2}
-.bat .b-bone{fill:none;stroke:var(--bat-lite);stroke-width:1.6;opacity:.4}
-.bat .b-lite{fill:var(--bat-lite)} .bat .b-eye{fill:var(--bat-eye)} .bat .b-ink{fill:var(--bat-ink)}
-.bat .b-tongue{fill:var(--bat-blush)} .bat .b-blush{fill:var(--bat-blush);opacity:0}
-.bat .b-foot{fill:none;stroke:var(--bat-rim);stroke-width:4.2}
-.bat .b-arc{fill:none;stroke:var(--bat-eye);stroke-width:4;opacity:0}
-.bat .b-m{fill:none;stroke:var(--bat-ink);stroke-width:2.6;opacity:0}
-.bat .b-m-super path{stroke:none} .bat .b-fang{stroke:none}
-.bat .b-branch{fill:none;stroke:var(--bat-rim);stroke-width:4;opacity:0;transform:translateY(-6px)}
-.bat .b-zzz{fill:none;stroke:var(--bat-rim);stroke-width:2.6;opacity:0}
-.bat .b-drop{opacity:0;transform:translateY(-8px)} .bat .b-drop path{stroke:var(--bat-rim);stroke-width:1.6}
-.bat .b-react,.bat .b-pose{transform-origin:60px 62px}
-.bat .b-breath{transform-origin:60px 98px}
-.bat .b-pose{transform:translateY(1px) scale(1.1)}
-.bat .b-ear,.bat .b-tw{transform-origin:75px 50px}
-.bat .b-wing,.bat .b-flap{transform-origin:82px 64px}
-.bat .b-wing{transform:rotate(74deg) scale(.66)}
-.bat .b-wrap{transform-origin:90px 62px;transform:scale(.3,.6);opacity:0}
+.bat *{transition:transform .6s cubic-bezier(.3,.9,.3,1),opacity .35s,fill 1.2s,stroke 1.2s}
+.bat path{stroke-linecap:round;stroke-linejoin:round}
+.bat .b-body{fill:var(--bat-body)} .bat .b-mem{fill:var(--bat-wing)} .bat .b-in{fill:var(--bat-line);opacity:.55}
+.bat .b-bone{fill:none;stroke:var(--bat-line);stroke-width:1.4;opacity:.75}
+.bat .b-eye{fill:var(--bat-eye);filter:drop-shadow(0 0 2.500px var(--bat-glow))}
+.bat .b-shut{fill:none;stroke:var(--bat-eye);stroke-width:2;opacity:0}
+.bat .b-sig{fill:var(--bat-glow);opacity:0}
+.bat .b-halo{fill:none;stroke:var(--bat-glow);stroke-width:.8;opacity:0} .bat .b-dots{stroke-width:3;stroke-dasharray:.1 28.700}
+.bat .b-branch{fill:none;stroke:var(--bat-line);stroke-width:2.400;opacity:0;transform:translateY(-6px)}
+.bat .b-react,.bat .b-pose,.bat .b-halo{transform-origin:60px 62px}
+.bat .b-breath{transform-origin:60px 100px}
+.bat .b-head{transform-origin:60px 60px} .bat .b-eyes,.bat .b-blink{transform-origin:60px 47px}
+.bat .b-ear,.bat .b-tw{transform-origin:72px 46px}
+.bat .b-wing,.bat .b-flap{transform-origin:70px 70px}
+.bat .b-wing{transform:rotate(58deg) scale(.5);opacity:0}
+.bat .b-cloak{transform-origin:62px 60px}
 .bat .b-open{transform-origin:0 0}
-${on('.b-pose','caka')}{transform:translateY(1px) rotate(-6deg) scale(1.1)}
-${on('.b-look','caka')}{transform:translate(2.4px,-2.8px)}
-${on('g:not([transform])>.b-ear','caka')}{transform:rotate(9deg)}
-${on('.b-m-caka','caka','spi')}{opacity:1}
-${on('.b-m-rad','rad')}{opacity:1}
-${on('.b-blush','rad','super','smiech')}{opacity:.55}
-${on('.b-wing','rad')}{transform:rotate(50deg) scale(.68)}
-${on('.b-m-super','super','smiech')}{opacity:1}
-${on('.b-joy','super','smiech')}{opacity:1}
-${on('.b-open','super','smiech','spi')}{opacity:0;transform:scaleY(.15)}
-${on('.b-pose','super')}{transform:translateY(1px) scale(1)}
-${on('.b-wing','super')}{transform:none}
-${on('.b-ear','super')}{transform:rotate(-4deg)}
-${on('.b-m-nerv','nervozny')}{opacity:1}
-${on('.b-drop','nervozny')}{opacity:1;transform:none}
-${on('.b-look','nervozny')}{transform:scale(.74)}
-${on('.b-open','nervozny')}{transform:scale(1.1)}
-${on('.b-ear','nervozny')}{transform:rotate(20deg) scale(.94)}
-${on('.b-wing','nervozny')}{transform:rotate(88deg) scale(.58)}
-${on('.b-pose','spi')}{transform:translateY(-12px) rotate(180deg) scale(1)}
-${on('.b-shut','spi')}{opacity:1}
-${on('.b-wrap','spi')}{opacity:1;transform:none}
-${on('.b-wing','spi')}{opacity:0;transform:rotate(95deg) scale(.4)}
+${on('.b-head','caka')}{transform:rotate(-7deg)}
+${on('.b-eyes','caka')}{transform:translate(-1.500px,-1px) scaleY(.82)}
+${on('.b-wing','rad')}{transform:rotate(30deg) scale(.74);opacity:1}
+${on('.b-wing','super')}{transform:none;opacity:1}
+${on('.b-cloak','rad','super')}{transform:scaleX(.45);opacity:0}
+${on('.b-open','super')}{transform:scale(1.16)}
+${on('.b-ear','nervozny')}{transform:rotate(26deg) scale(.94)}
+${on('.b-head','nervozny')}{transform:translateY(4px)}
+${on('.b-open','nervozny')}{transform:scale(1,.62);fill:var(--bat-warn)}
+${on('.b-pose','spi')}{transform:translateY(-2px) rotate(180deg) scale(.96)}
+${on('.b-open','spi')}{opacity:0;transform:scaleY(.15)}
+${on('.b-shut','spi')}{opacity:.8}
 ${on('.b-branch','spi')}{opacity:1;transform:none}
-${on('.b-zzz','spi')}{opacity:.9}
 .bat[data-m="spi"].b-peek .b-open{opacity:1;transform:none}
 .bat[data-m="spi"].b-peek .b-shut{opacity:0}
-.bat-live .b-breath{animation:bat-breath 3.4s ease-in-out infinite alternate}
-.bat-live .b-blink{animation:bat-blink 5.3s linear infinite}
-.bat-live .b-tw{animation:bat-ear 8.7s ease-in-out infinite}
-.bat-live [transform]>.b-ear .b-tw{animation-duration:12.1s;animation-delay:-5s}
-.bat-live .b-zzz path{animation:bat-z 3.4s ease-in-out infinite}
-.bat-live .b-zzz path+path{animation-delay:.6s}
-.bat-live .b-drop path{animation:bat-drop 2.4s ease-in infinite}
-@keyframes bat-breath{from{transform:none}to{transform:scale(1.012,1.03)}}
-@keyframes bat-blink{0%,94%,100%{transform:none}96.500%,97.500%{transform:scaleY(.08)}}
-@keyframes bat-ear{0%,90%,100%{transform:none}92%{transform:rotate(11deg)}94%{transform:rotate(-4deg)}96%{transform:rotate(7deg)}}
-@keyframes bat-z{0%{opacity:0;transform:translateY(5px)}40%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
-@keyframes bat-drop{0%{opacity:0;transform:translateY(-3px)}20%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(9px)}}
+.bat:not([data-l="0"]) .b-in{fill:var(--bat-glow);opacity:.8}
+.bat:is([data-l="2"],[data-l="3"],[data-l="4"]) .b-bone{stroke:var(--bat-glow);opacity:.85}
+.bat:is([data-l="3"],[data-l="4"]):not([data-m="caka"],[data-m="nervozny"],[data-m="spi"]) .b-sig{opacity:1}
+.bat[data-l="4"] .b-halo{opacity:.7}
+.bat-live .b-breath{animation:bat-breath 3.8s ease-in-out infinite alternate}
+.bat-live .b-blink{animation:bat-blink 6.1s linear infinite}
+.bat-live .b-tw{animation:bat-ear 9.7s ease-in-out infinite}
+.bat-live [transform]>.b-ear .b-tw{animation-duration:13.1s;animation-delay:-5s}
+.bat-live .b-dots{animation:bat-spin 90s linear infinite;transform-origin:60px 62px}
+@keyframes bat-breath{from{transform:none}to{transform:scale(1.01,1.02)}}
+@keyframes bat-blink{0%,95%,100%{transform:none}97%,97.800%{transform:scaleY(.06)}}
+@keyframes bat-ear{0%,92%,100%{transform:none}94%{transform:rotate(8deg)}96%{transform:rotate(-3deg)}}
+@keyframes bat-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.bat,.bat *{animation:none!important;transition:none!important}}
 `;
 document.head.append(colors,style);
@@ -133,22 +107,23 @@ paint();
 new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
 
 /* ---------- živé kusy ---------- */
-let mood='caka',bats=[];
+let mood='caka',lv=0,bats=[];
+const level=n=>n>=100?4:n>=30?3:n>=7?2:n>=3?1:0;
 const alive=()=>bats=bats.filter(b=>b.svg.isConnected);
-const show=b=>b.svg.setAttribute('data-m',b.face||mood);
+const show=b=>{b.svg.setAttribute('data-m',b.face||mood);b.svg.setAttribute('data-l',lv)};
 function mount(el){
   if(!el)return;
   bats=bats.filter(b=>{if(b.el===el)stop(b);return b.el!==el});
-  el.innerHTML=draw(mood,true);
+  el.innerHTML=draw(mood,true,lv);
   const svg=el.firstElementChild;
   bats.push({el,svg,body:svg.querySelector('.b-react'),flaps:[...svg.querySelectorAll('.b-flap')],run:[],kind:'',face:''});
 }
-function set(m){mood=ok(m);alive().forEach(show)}
+function set(m,l){mood=ok(m);if(l!=null)lv=l;alive().forEach(show)}
 
 /* snímky: [čas 0-1, x, y, otočenie, scaleX, scaleY]; vždy rovnaký tvar, aby prechod nikdy neskákal */
 const MOVES={
   task:{ms:620,face:'rad',flap:2,k:[[.16,0,4,0,1.07,.9],[.45,0,-15,-4,.96,1.06],[.74,0,2,0,1.05,.94],[1,0,0,0,1,1]]},
-  poke:{ms:760,face:'smiech',flap:0,k:[[.14,0,1,-6,1.03,.97],[.3,0,-2,6,.98,1.03],[.46,0,1,-5,1.03,.97],[.62,0,-1,4,.99,1.02],[.8,0,0,-2,1,1],[1,0,0,0,1,1]]},
+  poke:{ms:760,face:'rad',flap:1,k:[[.14,0,1,-6,1.03,.97],[.3,0,-2,6,.98,1.03],[.46,0,1,-5,1.03,.97],[.62,0,-1,4,.99,1.02],[.8,0,0,-2,1,1],[1,0,0,0,1,1]]},
   streak:{ms:1250,face:'super',flap:4,k:[[.12,0,5,0,1.06,.9],[.34,0,-13,0,-1,1.03],[.56,0,-15,0,1,1.03],[.7,0,-12,7,1,1],[.86,0,2,-2,1.04,.95],[1,0,0,0,1,1]]},
   all:{ms:2300,face:'super',flap:9,k:[[.09,0,6,0,1.07,.88],[.24,-30,-14,-16,.94,.96],[.4,-26,-42,6,.88,.9],[.54,6,-54,16,.86,.88],[.69,34,-38,20,.9,.92],[.82,24,-8,-8,.98,.98],[.93,0,3,0,1.05,.94],[1,0,0,0,1,1]]}
 };
@@ -188,22 +163,14 @@ function react(kind){
 }
 
 /* ---------- ikona: len hlava, pevné farby, hrubé tvary ---------- */
-function icon(m){
-  m=ok(m);
-  const e='#FFF0DC',k='#140B07',w='#8A4320',ln=`fill="none" stroke="${e}" stroke-width="4.600" stroke-linecap="round"`;
-  const both=s=>[22.5,41.5].map(x=>`<g transform="translate(${x} 37)">${s}</g>`).join('');
-  const eye=(r,x,y)=>both(`<circle r="8.600" fill="${e}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${k}"/>`);
-  const eyes={spi:both(`<path d="M-5.500 -1Q0 5.500 5.500 -1" ${ln}/>`),super:both(`<path d="M-5.500 3Q0 -7 5.500 3" ${ln}/>`),
-    caka:eye(5.2,1.6,-1.8),rad:eye(5.4,0,0),nervozny:eye(3.4,0,0)}[m];
-  const mouth={rad:`<path d="M26.500 49Q32 55 37.500 49" fill="none" stroke="${k}" stroke-width="3.400" stroke-linecap="round"/>`,
-    super:`<path d="M24.500 46.500H39.500Q39 56 32 56Q25 56 24.500 46.500Z" fill="${k}"/>`}[m]||`<path d="M29.500 50.500H34.500" stroke="${k}" stroke-width="3.400" stroke-linecap="round"/>`;
-  const wing='<path d="M46 33C50 24 56 19 63 18C61 26 62 33 63 40C58 39 56 42 55 48C51 46 48 48 45 52Z"/>',ear='<path d="M33 22C34 11 40 3 51 1C55 12 53 24 47 33Z"/>';
-  const pair=s=>`<g transform="matrix(-1 0 0 1 64 0)">${s}</g>${s}`;
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#5A2C15" stroke-width="1.800" stroke-linejoin="round"><g fill="${w}">${pair(wing)}</g><g fill="#D9733F">${pair(ear)}<circle cx="32" cy="39.500" r="21"/></g></g>`+
-    `<g fill="${w}">${pair('<path d="M39 19C41 12 44 8 49 6C51 13 50 19 47 24Z"/>')}</g>${eyes}${mouth}`+
-    (m==='nervozny'?`<path d="M56 8C60 14 62 17 62 20A5.500 5.500 0 0 1 51 20C51 17 53 14 56 8Z" fill="${e}" stroke="#5A2C15" stroke-width="1.500"/>`:'')+`</svg>`;
-  return 'data:image/svg+xml,'+encodeURIComponent(svg);
-}
+const HEAD=(m,body,inn,eye)=>{
+  const ear=m==='nervozny'?' transform="rotate(16 72 46)"':'',two=s=>`<g transform="matrix(-1 0 0 1 120 0)">${s}</g>${s}`;
+  const e=m==='spi'?`<path d="M62 47Q71 53 80 43" fill="none" stroke="${eye}" stroke-width="4" stroke-linecap="round"/>`
+    :`<path transform="translate(71 47) rotate(-17) scale(${m==='super'?1.5:1.35},${m==='nervozny'?.95:m==='caka'?1.25:1.5})" d="M-7.200 1C-4 -4.600 3.500 -5 7.600 -1.600C5 3.600 -2.500 4.800 -7.200 1Z" fill="${m==='nervozny'?'#FF7A54':eye}"/>`;
+  return two(`<g${ear}><path d="M63 37C68 25 74 13 81 4C88 17 89 33 81 47L66 50Z" fill="${body}"/><path d="M72 37C75 28 78 21 81 15C84 24 83 33 79 41Z" fill="${inn}"/></g>`)+
+    `<path d="M60 31C71 31 81 36 83 45C81 55 71 63 60 69C49 63 39 55 37 45C39 36 49 31 60 31Z" fill="${body}"/>`+two(e)};
+function icon(m){m=ok(m);
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1A0F0C"/><g transform="translate(-9.600 6) scale(.693)">${HEAD(m,'#B5623A','#E8A05C','#FFD08A')}</g></svg>`)}
 
-window.Bat={mount,set,react,svg:m=>draw(ok(m),false),icon};
+window.Bat={mount,set,react,level,svg:(m,n=0)=>draw(ok(m),false,level(n)),icon};
 })();

@@ -116,6 +116,7 @@
   .chk{overflow:visible;flex:0 0 20px;height:20px;border-radius:50%;border:1px solid var(--ash2);position:relative;margin-right:14px;transition:border-color .2s}
   .chk::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--gold);transform:scale(0);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
   .hap{position:absolute;left:10px;top:0;width:44px;height:100%;margin:0;opacity:0;z-index:1;-webkit-tap-highlight-color:transparent}
+  .vibt{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:40px;flex:none} .vibt .chk{margin:0} .vibt .hap{left:0} .vibt.done .chk{border-color:var(--gold)} .vibt.done .chk::after{transform:scale(1)}
   .task.hi .chk{border-color:var(--gold-lo)}
   .task.done .chk{border-color:var(--gold)}
   .task.done .chk::after{transform:scale(1)}
@@ -707,7 +708,7 @@ function batMood(i,list){
   if(h<6||h>=23)return 'spi';
   return h>=19&&i.n>0?'nervozny':'caka';
 }
-let batShown='';
+let batShown='',batLv=0;
 function renderHero(){
   const now=new Date(),list=todaysOf(),todo=list.filter(t=>!t.done).length,done=list.length-todo,late=list.filter(t=>!t.done&&t.due<day(0)).length,i=Seria.info(S);
   if(wasActive===null)wasActive=i.today;
@@ -721,7 +722,8 @@ function renderHero(){
   $('week').innerHTML=['po','ut','st','št','pi','so','ne'].map((n,k)=>{const d=ymd(day(k-wd));
     return `<span class="${act.has(d)?'on':i.free.includes(d)?'free':''} ${k===wd?'now':k>wd?'fut':''}"><i></i>${n}</span>`}).join('');
   const m=batMood(i,list);
-  if(window.Bat&&m!==batShown){batShown=m;Bat.set(m);if(WIDE.matches){const l=document.querySelector('link[rel=icon]');l.href=Bat.icon(m)}}
+  const lv=window.Bat?Bat.level(i.n):0;
+  if(window.Bat&&m+lv!==batShown+batLv){batShown=m;batLv=lv;Bat.set(m,lv);if(WIDE.matches){const l=document.querySelector('link[rel=icon]');l.href=Bat.icon(m)}}
   document.title=todo?`(${todo}) Jaskyňa`:'Jaskyňa';
   try{if(navigator.setAppBadge)(todo?navigator.setAppBadge(todo):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
 }
@@ -1319,6 +1321,7 @@ function openBackup(){
     <div id="syncBox">${Sync.boxHTML()}</div>
     <div id="ntfBox">${Ntf.boxHTML()}</div>
     <div class="opt"><span>Zvuky<br><small class="bkw">Cinknutie pri splnení, v noci je tichšie</small></span><button class="tog ${window.FX&&FX.muted?'':'on'}" data-s="snd" role="switch" aria-checked="${!(window.FX&&FX.muted)}" aria-label="Zvuky"></button></div>
+    <div class="opt"><span>Vibrácie<br><small class="bkw">Skús, čo tvoj telefón dovolí</small></span><button class="cal" data-s="vib">Otvoriť test</button></div>
     <div class="opt"><span>Uložiť zálohu<br><small class="bkw">${S.lastBackup?"Naposledy "+whenTxt(S.lastBackup):"Zatiaľ si ju neposlal"}</small></span><button class="cal" data-s="share">Na Google Disk</button></div>
     <div class="opt"><span>Načítať zálohu zo súboru<br><small class="bkw">Spojí ju s tým, čo už v appke máš</small></span><label class="cal">Vybrať súbor<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
     <p class="bk small" id="bkmsg"></p>`);
@@ -1331,6 +1334,7 @@ function openBackup(){
   $('sheet').onclick=async e=>{const s=e.target.closest('[data-s]');if(!s)return;
     if(/^s(conn|go|now|copy|off)$/.test(s.dataset.s)){Sync.act(s.dataset.s);return}
     if(s.dataset.s==='snd'){FX.muted=!FX.muted;s.classList.toggle('on',!FX.muted);s.setAttribute('aria-checked',!FX.muted);if(!FX.muted)fx('task',s,1,3);return}
+    if(s.dataset.s==='vib'){vibTest();return}
     if(s.dataset.n){Ntf.act(s.dataset.n);return}
     if(s.dataset.s==='share'){const f=backupFile(),file=new File([f.blob],f.name,{type:'application/json'});
       const done=t=>{S.lastBackup=Date.now();save();$('bkmsg').textContent=t};
@@ -1340,6 +1344,22 @@ function openBackup(){
       }else{download(f);done('Záloha sa stiahla. Nahraj ju na drive.google.com do priečinka, kde ju nájdeš aj z mobilu.')}
       return}
     closeSheet()};
+}
+/* test vibrácií: každý riadok skúša iný spôsob, aby bolo jasné, ktorý na danom telefóne ide */
+function vibTest(){
+  const sw='switch' in HTMLInputElement.prototype,vb=!!navigator.vibrate,v=(navigator.userAgent.match(/Version\/([\d.]+)/)||[])[1];
+  const row=(n,t,d,b)=>`<div class="opt"><span>${n}. ${t}<br><small class="bkw">${d}</small></span>${b}</div>`;
+  openSheet(`<div class="sbar"><span class="l">Test vibrácií</span><button data-close data-s="x">Hotovo</button></div>
+    <p class="bk">Ťukni postupne na všetky tri a všímaj si, pri ktorom cítiš ťuknutie. Telefón drž v ruke.</p>
+    ${row(1,'Systémový prepínač','Prepni ho prstom','<input type="checkbox" switch aria-label="Systémový prepínač" style="flex:none;margin:8px 4px">')}
+    ${row(2,'Ako pri úlohe','Ťukni na krúžok',`<span class="vibt"><button class="chk" data-v="2" aria-label="Skúsiť odškrtnutie"></button>${HAP.replace('data-a="tog"','data-v="2"')}</span>`)}
+    ${row(3,'Ako pri oslave','Tri krátke ťuknutia za sebou','<button class="cal" data-v="3">Skúsiť</button>')}
+    <p class="bk small" id="vibmsg" aria-live="polite">${vb?'Tento prehliadač pozná vibrácie. Na počítači sa však nič neozve.':sw?'Telefón systémový prepínač pozná'+(v?` (Safari ${esc(v)})`:'')+'.':'Tento prehliadač vibrácie nepodporuje. Otvor Jaskyňu na iPhone.'}</p>
+    <p class="bk">Necítiš ani jednotku? V iPhone pozri Nastavenia → Zvuky a haptika → Systémová haptika a vypni režim nízkej spotreby.</p>`);
+  $('sheet').onclick=e=>{const b=e.target.closest('[data-v]');
+    if(b){if(b.dataset.v==='2'){const c=$('sheet').querySelector('.vibt');c.classList.toggle('done');if(vb)navigator.vibrate(12)}else fx('buzz',[20,90,20,90,20]);
+      $('vibmsg').textContent=`Skúška ${b.dataset.v} prebehla. Cítil si ťuknutie?`;return}
+    if(e.target.closest('[data-close]'))closeSheet()};
 }
 function openNote(n,focusBody){
   openSheet(`<div class="sbar"><button class="l" data-s="pin">${n.pin?'Odopnúť':'Pripnúť'}</button><button data-close data-s="ok">Hotovo</button></div>

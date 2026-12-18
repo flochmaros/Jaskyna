@@ -235,7 +235,7 @@
     const calm=still(),from=document.activeElement,born=performance.now();
     const o=document.createElement('div');o.className='fx-ms';
     o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','fx-h');o.setAttribute('aria-describedby','fx-t');
-    let bat='';try{bat=window.Bat&&Bat.svg?Bat.svg('super')||'':''}catch(e){}
+    let bat='';try{bat=window.Bat&&Bat.svg?Bat.svg('super',n)||'':''}catch(e){}
     o.innerHTML=`<div class="fx-bat" aria-hidden="true">${bat||FLAME}</div><div id="fx-h"><div class="fx-num">${n}</div><div class="fx-days">${days(n)} v rade</div></div><p class="fx-txt" id="fx-t">${MS[n]||MORE[Math.floor(n/100)%MORE.length]}</p><button type="button">Ideme ďalej</button>`;
     document.body.appendChild(o);
     const btn=o.querySelector('button');let timer;
@@ -269,7 +269,7 @@
         {duration:rnd(2200,3800),delay:200+rnd(0,1500),easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}
   }
 
-  window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,
+  window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,buzz,
     get muted(){return muted},
     set muted(v){muted=!!v;try{localStorage.setItem(KEY,muted?'0':'1')}catch(e){}
       if(muted){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
