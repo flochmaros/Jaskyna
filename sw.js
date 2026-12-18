@@ -1,6 +1,7 @@
 // Jaskyňa: offline režim. Pri každej zmene súborov zvýš verziu.
-const VERZIA = 'jaskyna-v8';
+const VERZIA = 'jaskyna-v9';
 const JADRO = ['./', './index.html', './manifest.json', './icons/icon.svg',
+  './seria.js', './bat.js', './fx.js', './stats.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -33,4 +34,39 @@ self.addEventListener('fetch', e => {
       return res;
     })));
   }
+});
+
+// Upozornenia. iPhone vyžaduje, aby každý push niečo zobrazil, preto má aj pokazená správa náhradu.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = (e.data && e.data.json()) || {}; } catch (_) {}
+  const jobs = [self.registration.showNotification(String(m.title || 'Jaskyňa'), {
+    body: String(m.body || 'Ušiak sa hlási.'), tag: String(m.tag || 'jaskyna'), lang: 'sk',
+    icon: './icons/icon-192.png', data: { url: String(m.url || './') } })];
+  if (navigator.setAppBadge && Number.isInteger(m.badge) && m.badge >= 0)
+    jobs.push(navigator.setAppBadge(m.badge).catch(() => {}));
+  e.waitUntil(Promise.all(jobs));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const doma = self.registration.scope;
+  let url = new URL((e.notification.data && e.notification.data.url) || './', doma).href;
+  if (!url.startsWith(doma)) url = doma;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(w => {
+    const okno = w.find(c => c.url.startsWith(doma));
+    if (!okno) return self.clients.openWindow(url);
+    okno.postMessage({ typ: 'otvor', url });
+    return okno.focus();
+  }));
+});
+
+// Kľúč k serveru tu nie je, nové prihlásenie preto serveru nahlási appka (pri správe alebo ďalšom otvorení).
+self.addEventListener('pushsubscriptionchange', e => {
+  const o = e.oldSubscription && e.oldSubscription.options;
+  e.waitUntil((o && o.applicationServerKey && !e.newSubscription
+    ? self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: o.applicationServerKey }).catch(() => {})
+    : Promise.resolve())
+    .then(() => self.clients.matchAll({ type: 'window' }))
+    .then(w => w.forEach(c => c.postMessage({ typ: 'push-zmena' }))));
 });

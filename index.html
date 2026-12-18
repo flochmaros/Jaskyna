@@ -62,14 +62,12 @@
   @keyframes drift{from{transform:translateX(-28px)}to{transform:translateX(28px)}}
   .sky #shoot{stroke:var(--star);stroke-width:1.1;stroke-linecap:round;opacity:0}
   body,.bar,.sheet,.menu,.snack,.sbar,.task .t,.gh,.filters button,.htxt,.note{transition:background-color 1.2s,color 1.2s,border-color 1.2s}
-  .switch .sun{margin-left:auto;font-size:12.5px;color:var(--ash);padding-bottom:13px;white-space:nowrap}
-  .switch .sun.prev{color:var(--gold)}
 
   /* top switch: like the crown positions */
   .switch{flex:0 0 auto;display:flex;align-items:flex-end;gap:18px;padding:calc(env(safe-area-inset-top) + 18px) 22px 0;position:relative}
-  .switch button{font-size:20px;font-weight:300;color:var(--ash2);padding-bottom:10px;transition:color .3s;letter-spacing:.2px}
+  .switch button{font-size:20px;font-weight:300;color:var(--ash);padding-bottom:10px;transition:color .3s;letter-spacing:.2px}
   .switch button.on{color:var(--ivory)}
-  @media (max-width:380px){.switch{gap:15px;padding-left:18px;padding-right:18px}.switch button{font-size:19px}.switch .sun{font-size:11.5px}}
+  @media (max-width:380px){.switch{gap:15px;padding-left:18px;padding-right:18px}.switch button{font-size:18px}}
   .switch .line{position:absolute;bottom:0;height:1px;background:var(--gold);transition:left .1s linear,width .1s linear}
   .switch::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:1px;background:var(--hair);z-index:-1}
 
@@ -129,9 +127,6 @@
   .task .du.late{color:var(--ember)} .task .du.today{color:var(--gold)}
   .task.done .t{color:var(--ash2);text-decoration:line-through;text-decoration-thickness:1px}
   .task.gone{max-height:0;opacity:0}
-  .rip{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:1px solid var(--gold);pointer-events:none;animation:rip .7s cubic-bezier(.2,.7,.3,1) forwards}
-  .rip.b{animation-delay:.08s;border-color:var(--gold);opacity:0}
-  @keyframes rip{0%{transform:scale(1);opacity:1}100%{transform:scale(2.2);opacity:0}}
   .task.flash .t{background:linear-gradient(100deg,var(--ash2) 0 35%,var(--gold-hi) 50%,var(--ash2) 65% 100%);background-size:300% 100%;
      -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen .8s ease-out forwards}
   @keyframes sheen{from{background-position:100% 0}to{background-position:0 0}}
@@ -190,7 +185,7 @@
   .jsaved{font-size:13px;color:var(--ash)} .mood button{font-size:13px}
   .jq.opt2 span{color:var(--ash2)}
   .jchip{display:block;margin:8px 0 0;font-size:13.5px;color:var(--gold);text-align:left;line-height:1.4}
-  .task.ev .ls{color:var(--gold-lo)}
+  .task.ev .ls{color:var(--ash2)}
   .more.nudge{color:var(--gold);font-size:14px;padding-top:18px}
   .app.nodock .panel{padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
   .app.nodock .snack{bottom:calc(env(safe-area-inset-bottom) + 20px)}
@@ -210,10 +205,10 @@
   .shade{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:10;opacity:0;pointer-events:none;transition:opacity .3s}
   .shade.on{opacity:1;pointer-events:auto}
   .sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:var(--dial);border-top:1px solid var(--gold-lo);border-radius:20px 20px 0 0;
-         transform:translateY(102%);transition:transform .42s cubic-bezier(.32,.72,0,1);max-height:calc(100% - env(safe-area-inset-top) - 20px);overflow-y:auto;
+         transform:translateY(102%);visibility:hidden;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s .42s;max-height:calc(100% - env(safe-area-inset-top) - 20px);overflow-y:auto;
          padding:0 22px calc(env(safe-area-inset-bottom) + 22px)}
   .sheet.full{height:calc(100% - env(safe-area-inset-top) - 20px)}
-  .sheet.on{transform:none}
+  .sheet.on{transform:none;visibility:visible;transition-delay:0s}
   .sbar{display:flex;justify-content:space-between;align-items:center;height:54px;position:sticky;top:0;background:var(--dial);z-index:1}
   .sbar button{color:var(--gold);font-size:15px;height:100%;padding:0 4px}
   .sbar .l{color:var(--ash)}
@@ -225,9 +220,9 @@
   .opt>span{color:var(--ash);font-size:14px}
   .ch{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
   .ch button{font-size:14px;color:var(--ash);position:relative;padding:2px 0;min-height:40px}
-  .ch button.on{color:var(--gold)}
+  .ch button.on{color:var(--gold);font-weight:500;box-shadow:inset 0 -9px 0 -8px var(--gold)}
   .time{background:none;border:1px solid var(--hair);border-radius:8px;padding:5px 8px;color:var(--ivory);font-size:16px;color-scheme:light dark}
-  .cal{color:var(--gold);font-size:14px;text-decoration:none;cursor:pointer;background:none;border:0;padding:2px 0;min-height:40px;display:inline-flex;align-items:center}
+  .cal{color:var(--gold);font-size:14px;text-decoration:none;cursor:pointer;background:none;border:0;padding:2px 0;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
   .cal.off{color:var(--ash2)} .cal.done{color:var(--ash)}
   .bk{font-size:14px;color:var(--ash);line-height:1.5;padding:6px 0 14px;font-weight:300}
   .bkw{font-size:13px;color:var(--ash)}
@@ -242,6 +237,82 @@
          padding:12px 16px;display:flex;justify-content:space-between;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:all .28s}
   .snack.on{opacity:1;transform:none;pointer-events:auto}
   .snack button{color:var(--gold)}
+
+  /* hlavička: kruh, dátum, séria, Ušiak */
+  .hero{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr);column-gap:18px;align-items:center;padding:18px 22px 8px}
+  .hero .dial{grid-row:1/3} .hero .htxt{min-width:0;align-self:end} .hero .side{align-self:start}
+  .ubat{position:absolute;right:14px;top:10px;width:62px;height:62px;padding:0;z-index:1}
+  .ubat>span{display:block;width:100%;height:100%}
+
+  .streak{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:28px;font-size:15px;color:var(--ivory);white-space:nowrap}
+  .streak svg{width:16px;height:19px;flex:none;overflow:visible}
+  .streak .fl{fill:none;stroke:var(--ash);stroke-width:1.3;transition:fill .5s,stroke .5s}
+  .streak .fi{fill:none;transition:fill .5s}
+  .streak.lit .fl{fill:var(--gold);stroke:var(--gold)} .streak.lit .fi{fill:var(--onacc);opacity:.55}
+  .streak.lit svg{animation:flick 2.6s ease-in-out infinite;transform-origin:50% 90%}
+  @keyframes flick{0%,100%{transform:scale(1)}35%{transform:scale(1.04,.96)}70%{transform:scale(.97,1.05)}}
+  .week{display:flex;gap:7px;margin-top:5px}
+  .week span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;line-height:1;color:var(--ivory)}
+  .week i{width:9px;height:9px;border-radius:50%;border:1px solid var(--ivory)}
+  .week .on i{background:var(--gold);border-color:var(--gold)} .week .free i{border-color:var(--gold);border-style:dashed}
+  .week .now{font-weight:500} .week .fut i{opacity:.45}
+  .sun{font-size:12.5px;color:var(--ash);white-space:nowrap;margin-top:8px;min-height:20px}
+  .sun.prev{color:var(--gold)}
+  .colh,.wideonly{display:none}
+  .tog{width:44px;height:26px;border-radius:13px;border:1px solid var(--ash2);position:relative;flex:none;transition:background-color .2s,border-color .2s}
+  .tog::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--ash);transition:transform .2s,background-color .2s}
+  .tog.on{background:var(--gold);border-color:var(--gold)} .tog.on::after{transform:translateX(18px);background:var(--onacc)}
+  #pStats{background:var(--black);transition:background-color 1.2s;padding-left:16px;padding-right:16px}
+
+  /* počítač: celá šírka, tri stĺpce vedľa seba, posúva sa celá stránka */
+  @media (min-width:960px){
+    html,body{height:auto;min-height:100%;overflow:visible;overflow-x:clip}
+    .app{--pad:max(40px,calc((100vw - 1440px)/2));max-width:none;height:auto;min-height:100vh;overflow:visible;display:grid;align-content:start;
+      grid-template:"nav nav nav" auto "hero hero hero" auto "dock journal notes" auto "tasks journal notes" 1fr / minmax(0,1.3fr) minmax(0,1fr) minmax(0,.85fr);
+      column-gap:56px;padding:0 var(--pad) 56px}
+    .pager,#pTasks{display:contents}
+    .panel{overflow:visible;padding-bottom:0!important}
+    .switch{grid-area:nav;padding:22px 0 0;gap:28px}
+    .switch::after{display:none}
+    .narrow{display:none!important} .wideonly{display:inline}
+    .switch .set{margin-left:auto;font-size:15px;font-weight:400;color:var(--ash)}
+    .switch button:hover{color:var(--ivory)}
+    .hero{grid-area:hero;display:flex;padding:22px 0 84px;gap:28px} .hero .htxt{flex:1;align-self:center} .hero .side{align-self:center}
+    .hero .dial{flex-basis:124px;height:124px}
+    .htxt .d{font-size:30px} .htxt .d br{display:none} .htxt .r{font-size:16px} .htxt .r br{display:none}
+    .hero .side{text-align:right}
+    .hero .streak{font-size:21px;gap:9px;margin:0 0 0 auto} .hero .streak svg{width:22px;height:26px}
+    .hero .week{justify-content:flex-end;gap:12px;margin-top:8px} .hero .week span{font-size:12.5px;gap:5px} .hero .week i{width:13px;height:13px}
+    .hero .sun{margin:10px 0 0 auto;font-size:13.5px}
+    .ubat{position:static;flex:0 0 116px;width:116px;height:116px}
+    .vista{display:none}
+    .dock{grid-area:dock;position:static;padding:22px 0 0;background:none;transform:none!important}
+    #tlist{grid-area:tasks;padding-top:4px}
+    .filters{padding:0;justify-content:flex-start;gap:22px;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
+    .filters button{font-size:15px}
+    .flist{min-height:0}
+    .gh,.more,.empty,.mood,.jq,.jsaved,.jhead{padding-left:0;padding-right:0}
+    .task{padding-right:0} .task .mk,.note .mk,.jent .mk{flex-basis:16px;margin-left:-16px}
+    .task .bd:hover .t,.note:hover .nt,.jent:hover .nt{color:var(--gold)} .chk:hover{border-color:var(--gold)}
+    .note,.jent{padding-right:0;gap:0}
+    #pJournal{grid-area:journal;padding-top:26px} #pNotes{grid-area:notes;padding-top:26px}
+    .colh{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:300}
+    .colh button{font-size:14px;font-weight:400;color:var(--gold);min-height:32px}
+    .jhead{padding-top:0} .jhead .d{display:none}
+    .mood{gap:2px} .mood button{font-size:12.5px}
+    .nsearch{margin:14px 0 6px}
+    #pStats{display:none;grid-column:1/-1;grid-row:3/5;padding:26px 0 0}
+    .app.stats #pStats{display:block}
+    .app.stats :is(#dock,#tlist,#pJournal,#pNotes){display:none}
+    .shade,.snack{position:fixed}
+    .snack,.app.nodock .snack{left:50%;right:auto;width:400px;margin-left:-200px;bottom:32px}
+    .sheet,.sheet.full{position:fixed;left:50%;right:auto;bottom:auto;top:50%;width:min(600px,calc(100vw - 80px));height:auto;max-height:84vh;border:1px solid var(--hair);border-radius:18px;
+      transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .2s,visibility 0s .25s;padding:0 30px 26px}
+    .sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+    .sheet.full .tx{min-height:44vh}
+  }
+  @media (min-width:960px) and (max-height:800px){.hero{padding:12px 0 62px}.switch{padding-top:14px}.hero .dial{flex-basis:108px;height:108px}.ubat{flex-basis:100px;width:100px;height:100px}}
+  @media (min-width:960px) and (max-width:1150px){.app{column-gap:36px}.filters{gap:15px}.filters button{font-size:14px}.mood button{font-size:11.5px}}
 
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -277,17 +348,29 @@
     <path class="r2 back" id="trees2"/>
   </svg></div>
   <div class="switch" id="switch">
-    <button data-p="0" class="on">Úlohy</button>
-    <button data-p="1">Poznámky</button>
-    <button data-p="2">Denník</button>
-    <button class="sun" id="sunLbl" aria-label="Náhľad dennej doby"></button>
+    <button data-p="0" class="on"><span class="narrow">Úlohy</span><span class="wideonly">Dnes</span></button>
+    <button data-p="1" class="narrow">Poznámky</button>
+    <button data-p="2" class="narrow">Denník</button>
+    <button data-p="3">Prehľad</button>
+    <button class="set wideonly" data-set>Nastavenia</button>
     <span class="line" id="line"></span>
   </div>
 
   <div class="pager" id="pager">
-    <section class="panel" id="pTasks"></section>
+    <section class="panel" id="pTasks">
+      <div class="hero" id="hero">
+        <div class="dial" id="dial"></div>
+        <div class="htxt"><div class="d" id="hDate"></div><div class="r" id="hRest"></div></div>
+        <div class="side"><button class="streak" id="streak"></button><div class="week" id="week" aria-hidden="true"></div>
+          <button class="sun wideonly" id="sunLbl" aria-label="Náhľad dennej doby"></button></div>
+        <button class="ubat" id="bat" aria-label="Netopier Ušiak"><span id="batIn"></span></button>
+      </div>
+      <div class="vista" aria-hidden="true"></div>
+      <div id="tlist"></div>
+    </section>
     <section class="panel" id="pNotes"></section>
     <section class="panel" id="pJournal"></section>
+    <section class="panel" id="pStats"></section>
   </div>
 
   <div class="dock" id="dock">
@@ -301,7 +384,12 @@
   <div class="snack" id="snack"><span id="snackT"></span><button id="snackU">Späť</button></div>
 </div>
 
+<script src="seria.js"></script>
+<script src="bat.js"></script>
+<script src="fx.js"></script>
+<script src="stats.js"></script>
 <script>
+const WIDE=matchMedia('(min-width:960px)');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=d=>{const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()+d);return x.getTime()};
@@ -316,7 +404,7 @@ const L=id=>LISTS.find(l=>l.id===id)||LISTS[0];
 const PROFIL=new URLSearchParams(location.search).get('profil');
 const KEY='jaskyna'+(PROFIL?'-'+PROFIL.replace(/[^a-z0-9]/gi,''):'');
 const FRESH=()=>({f:'today',tasks:[],notes:[{id:'n0',pin:true,ts:Date.now(),t:'Ako na Jaskyňu',
-  b:'Úlohu pridáš dole. Rovno do textu môžeš napísať termín a čas: „nemčina zajtra o 16“, „basket v piatok 18:30“. Výkričník ju označí ako dôležitú.\n\nPotiahnutím prsta po zozname prepínaš Dnes, 7 dní, Všetko a zoznamy. Za posledným zoznamom sú Poznámky a Denník.\n\nÚlohu s termínom pridáš do Google Kalendára v jej detaile cez „Do kalendára“.\n\nV Denníku si každý deň zapíšeš, ako sa máš. Stačí pol minúty.\n\nMobil a počítač prepojíš v časti „Synchronizácia a záloha“ úplne dole v zozname úloh. Potom sa sám načítava aj Google Kalendár.\n\nTúto poznámku môžeš pokojne vymazať.'}]});
+  b:'Úlohu pridáš dole. Rovno do textu môžeš napísať termín a čas: „nemčina zajtra o 16“, „basket v piatok 18:30“. Výkričník ju označí ako dôležitú.\n\nPotiahnutím prsta po zozname prepínaš Dnes, 7 dní, Všetko a zoznamy. Za posledným zoznamom sú Poznámky, Denník a Prehľad.\n\nÚlohu s termínom pridáš do Google Kalendára v jej detaile cez „Do kalendára“.\n\nV Denníku si každý deň zapíšeš, ako sa máš. Stačí pol minúty.\n\nSplnená úloha alebo zápis v denníku predĺži tvoju sériu. Jeden voľný deň za týždeň ju nezruší.\n\nMobil a počítač prepojíš v Nastaveniach úplne dole v zozname úloh. Potom sa sám načítava aj Google Kalendár.\n\nTúto poznámku môžeš pokojne vymazať.'}]});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks))S=FRESH();
 if(!Array.isArray(S.journal))S.journal=[];
@@ -325,7 +413,12 @@ if(!Array.isArray(S.journal))S.journal=[];
 const KINDS=['tasks','notes','journal'];let SNAP=new Map();
 /* položka zo synchronizácie alebo zálohy musí mať rozumné id, inak by mohla rozbiť HTML */
 const okItem=(k,it)=>it&&typeof it==='object'&&typeof it.id==='string'&&/^[\w-]{1,60}$/.test(it.id)&&
-  (k!=='journal'||/^\d{4}-\d{2}-\d{2}$/.test(it.d))&&(k!=='tasks'||typeof it.t==='string')&&(k!=='notes'||typeof (it.t??'')==='string');
+  (k!=='journal'||/^\d{4}-\d{2}-\d{2}$/.test(it.d))&&(k!=='tasks'||typeof it.t==='string')&&tidy(k,it);
+function tidy(k,it){const s=f=>{if(typeof it[f]!=='string')it[f]=it[f]==null?'':String(it[f])},num=f=>{if(it[f]!=null&&!Number.isFinite(it[f]))delete it[f]};
+  if(k==='tasks'){s('note');if(it.time!=null&&!/^\d\d:\d\d$/.test(it.time))it.time=null;num('due');num('da')}
+  if(k==='notes'){s('t');s('b');if(!Number.isFinite(it.ts))it.ts=+it.u||Date.now()}
+  if(k==='journal'){['v','ok','z','b'].forEach(s);it.mood=[1,2,3,4,5].includes(it.mood)?it.mood:0}
+  num('u');return true}
 KINDS.forEach(k=>{S[k]=Array.isArray(S[k])?S[k].filter(it=>okItem(k,it)):[]});
 if(!S.deleted||typeof S.deleted!=='object'||Array.isArray(S.deleted))S.deleted={};
 const body=it=>{const {u,...r}=it;return JSON.stringify(r)};
@@ -360,11 +453,11 @@ function mergeIn(d){
       else if((it.u||0)>(mine.u||0)){const ch=body(it)!==body(mine);Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,it);if(!gone&&ch)updated++}});
     S[k]=[...map.values()].filter(it=>!(del[k+':'+it.id]>=(it.u||0)));
   });
-  S.deleted=del;snapAll();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  S.deleted=del;snapAll();if(wasActive!==null)wasActive=Seria.info(S).today;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   return {added,updated};
 }
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-let showDone=false,q='',menuOpen=false,slideIn='';
+let page=0,showDone=false,q='',menuOpen=false,slideIn='';
 
 /* ---------------- progress ring ---------------- */
 function ringSVG(items){
@@ -382,37 +475,24 @@ function ringSVG(items){
     });
   }
   return `<svg viewBox="0 0 132 132" role="img" aria-label="Hotovo ${done} z ${n} dnešných úloh">${segs}
-    <text x="${c}" y="${c+7}" text-anchor="middle" font-family="Jost,-apple-system,system-ui,sans-serif" font-weight="300" font-size="28" style="fill:var(--ivory)">${done}<tspan style="fill:var(--ash2)">/${n}</tspan></text>
-    <text x="${c}" y="${c+25}" text-anchor="middle" font-family="Jost,-apple-system,system-ui,sans-serif" font-size="10.5" style="fill:var(--ash)">${n&&done===n?'splnené':'hotovo'}</text>
+    <text x="${c}" y="${c+7}" text-anchor="middle" font-family="Jost,-apple-system,system-ui,sans-serif" font-weight="300" font-size="28" style="fill:var(--ivory)">${n?`${done}<tspan style="fill:var(--ash2)">/${n}</tspan>`:'voľno'}</text>
+    <text x="${c}" y="${c+25}" text-anchor="middle" font-family="Jost,-apple-system,system-ui,sans-serif" font-size="10.5" style="fill:var(--ash)">${!n?'':done===n?'splnené':'hotovo'}</text>
   </svg>`;
 }
 
-let AC;
-function chime(all){
-  try{
-    AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
-    const t0=AC.currentTime,out=AC.createGain(),night=SUN.alt< -6,dusk=SUN.alt<4;out.gain.value=night?.07:dusk?.14:.22;out.connect(AC.destination);
-    // a crisp mechanical tick, like a watch crown clicking into place
-    const nb=AC.createBuffer(1,AC.sampleRate*.03,AC.sampleRate),d=nb.getChannelData(0);
-    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6);
-    const ns=AC.createBufferSource(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=3000;
-    ns.buffer=nb;ns.connect(hp);hp.connect(out);ns.start(t0);
-    // then a soft bell
-    const pitch=night?.5:dusk?.75:1;const notes=(all?[659.25,783.99,987.77,1318.5]:[1046.5,1567.98]).map(f=>f*pitch);
-    notes.forEach((f,i)=>{
-      const st=t0+.045+i*(all?.11:.07);
-      [1,2.76].forEach((m,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;
-        g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(k?.08:.5,st+.008);g.gain.exponentialRampToValueAtTime(.0001,st+(all?1.6:.9));
-        o.connect(g);g.connect(out);o.start(st);o.stop(st+1.7)});
-    });
-  }catch(e){}
-  try{navigator.vibrate&&navigator.vibrate(all?[12,60,12,60,24]:12)}catch(e){}
-}
-function celebrate(row,btn,all){
-  chime(all);
-  ['','b'].forEach(c=>{const r=document.createElement('span');r.className='rip '+c;btn.appendChild(r);setTimeout(()=>r.remove(),900)});
-  row.classList.add('flash');
-  const dl=$('dial');if(dl){dl.classList.remove('glow','all');void dl.offsetWidth;dl.classList.add('glow');if(all)dl.classList.add('all')}
+const fx=(k,...a)=>{try{if(window.FX)return FX[k](...a)}catch(e){console.error(e)}};
+const batDo=k=>{try{if(window.Bat)Bat.react(k)}catch(e){console.error(e)}};
+/* prvá vec dňa: plameň sa rozhorí, pri míľniku veľká oslava (raz za deň) */
+let wasActive=null;
+const typing=()=>/^(TEXTAREA|INPUT)$/.test((document.activeElement||{}).tagName||'');
+function idle(f){if(!typing())return f();document.addEventListener('focusout',()=>setTimeout(()=>idle(f),400),{once:true})}
+function reward(){
+  const i=Seria.info(S),first=i.today&&wasActive===false;wasActive=i.today;
+  if(!first)return false;
+  renderHero();fx('streak',i.n,$('streak'));batDo('streak');
+  const today=ymd(day(0)),mk=KEY+'-ms';
+  if(fx('isMilestone',i.n)&&localStorage.getItem(mk)!==today){try{localStorage.setItem(mk,today)}catch(e){}setTimeout(()=>idle(()=>fx('milestone',i.n)),1100)}
+  return true;
 }
 function hands(){const d=new Date(),h=d.getHours()%12,m=d.getMinutes()+d.getSeconds()/60;
   const H=$('hh'),M=$('mh');if(H)H.setAttribute('transform',`rotate(${(h+m/60)*30} 66 66)`);if(M)M.setAttribute('transform',`rotate(${m*6} 66 66)`)}
@@ -458,30 +538,49 @@ function moonPos(date){
   const h=horiz(ra,dec,date);h.alt-=0.95*Math.cos(h.alt*rad);return h; // parallax
 }
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const skyX=az=>clamp(215+(az-180)*1.55,10,420);
+let SKW=430; // šírka scény; na počítači podľa pomeru strán, aby sa hory nenaťahovali
+const skyX=az=>clamp(SKW/2+(az-180)*1.55*SKW/430,10,SKW-10);
 const skyY=alt=>226-Math.sign(alt)*Math.sqrt(Math.abs(alt)/90)*170;
 function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
-(function buildSky(){
-  const r=rng(7),NS='http://www.w3.org/2000/svg',g=$('stars');
-  for(let i=0;i<90;i++){const c=document.createElementNS(NS,'circle'),y=Math.pow(r(),1.35)*205;
-    c.setAttribute('cx',(r()*430).toFixed(1));c.setAttribute('cy',y.toFixed(1));c.setAttribute('r',(.35+Math.pow(r(),3)*.9).toFixed(2));
+const R0=[...document.querySelectorAll('.sky .r0')].map(x=>[x,x.getAttribute('d')]);
+function buildSky(W){
+  SKW=W;const wide=W>430;
+  document.querySelector('.sky svg').setAttribute('viewBox',`0 0 ${W} 300`);
+  const r=rng(7),NS='http://www.w3.org/2000/svg',g=$('stars');g.textContent='';
+  const line=(y,s)=>{let d=`M0 300 L0 ${y(0).toFixed(1)}`;for(let x=s;x<W+s;x+=s)d+=` L${x} ${y(x).toFixed(1)}`;return d+` L${W+s} 300Z`};
+  if(wide){ // rovnaké kopce ako v mobile, len dlhší hrebeň
+    const ry=x=>188-Math.sin(x/128+.6)*15-Math.sin(x/53)*6-Math.sin(x/301)*9;let cx=0;for(let x=W*.5;x<W*.72;x+=4)if(!cx||ry(x)<ry(cx))cx=x;
+    R0[0][0].setAttribute('d',line(ry,6));const cy=ry(cx)+1;
+    R0[1][0].setAttribute('d',`M${cx-.6} ${cy}v-9.6h1.2v9.6zM${cx-2.4} ${cy-6.3}h4.8v.9h-4.8z`);
+  }else R0.forEach(([el,d])=>el.setAttribute('d',d));
+  for(let i=0;i<Math.min(90*W/430,240);i++){const c=document.createElementNS(NS,'circle'),y=Math.pow(r(),1.35)*205;
+    c.setAttribute('cx',(r()*W).toFixed(1));c.setAttribute('cy',y.toFixed(1));c.setAttribute('r',(.35+Math.pow(r(),3)*.9).toFixed(2));
     c.setAttribute('class','st'+(r()<.35?' tw':''));c.style.animationDelay=(-r()*4).toFixed(2)+'s';c.setAttribute('opacity',(.45+r()*.55).toFixed(2));g.appendChild(c)}
   // near ridge: spruce forest of Horehronie
   // rolling hills in the middle distance
   const hp=[[0,236],[36,228],[70,222],[104,226],[138,216],[172,210],[206,218],[240,226],[276,220],[312,213],[350,220],[390,227],[430,222]];
   let hd=`M0 300 L${hp[0][0]} ${hp[0][1]}`;
   for(let i=1;i<hp.length;i++){const [x0,y0]=hp[i-1],[x1,y1]=hp[i];hd+=` Q${x0} ${y0} ${(x0+x1)/2} ${(y0+y1)/2}`}
-  $('hills').setAttribute('d',hd+' T430 222 L430 300Z');
+  $('hills').setAttribute('d',wide?line(x=>222-Math.sin(x/74)*7-Math.sin(x/31+2)*3.5,6):hd+' T430 222 L430 300Z');
   // spruce forest of Horehronie in two rows: a softer row behind, a sharp row in front
   const spruce=(x,b,h)=>{const w=h*.36,t=b-h;
     return `M${x.toFixed(1)} ${t.toFixed(1)} L${(x-w*.3).toFixed(1)} ${(t+h*.3).toFixed(1)} L${(x-w*.15).toFixed(1)} ${(t+h*.3).toFixed(1)} L${(x-w*.55).toFixed(1)} ${(t+h*.62).toFixed(1)} L${(x-w*.28).toFixed(1)} ${(t+h*.62).toFixed(1)} L${(x-w*.8).toFixed(1)} ${b.toFixed(1)} L${(x+w*.8).toFixed(1)} ${b.toFixed(1)} L${(x+w*.28).toFixed(1)} ${(t+h*.62).toFixed(1)} L${(x+w*.55).toFixed(1)} ${(t+h*.62).toFixed(1)} L${(x+w*.15).toFixed(1)} ${(t+h*.3).toFixed(1)} L${(x+w*.3).toFixed(1)} ${(t+h*.3).toFixed(1)}Z `};
   const row=(seed,base,amp,hmin,hvar,step)=>{const t=rng(seed),gy=x=>base+Math.sin(x/58)*amp+Math.sin(x/23+1)*2;
-    let d=`M0 300 L0 ${gy(0).toFixed(1)}`;for(let x=0;x<=430;x+=10)d+=` L${x} ${gy(x).toFixed(1)}`;d+=' L430 300Z ';
-    for(let x=-4;x<=436;x+=step+t()*step){const h=hmin+t()*hvar+(Math.sin(x/40)+1)*3;d+=spruce(x,gy(x)+1,h)}return d};
+    let d=`M0 300 L0 ${gy(0).toFixed(1)}`;for(let x=0;x<=W+10;x+=10)d+=` L${x} ${gy(x).toFixed(1)}`;d+=` L${W+10} 300Z `;
+    for(let x=-4;x<=W+6;x+=step+t()*step){const h=hmin+t()*hvar+(Math.sin(x/40)+1)*3;d+=spruce(x,gy(x)+1,h)}return d};
   $('trees2').setAttribute('d',row(17,262,5,12,14,5));
   $('trees').setAttribute('d',row(31,282,6,18,22,6));
-})();
-function fitSky(){const f=$('filters'),sk=document.querySelector('.sky');if(!f||!sk)return;sk.style.height=Math.max(f.getBoundingClientRect().top-$('app').getBoundingClientRect().top,180)+'px'}
+  const k=W/430;[['cl1',110,70],['cl2',310,90],['mist1',150,150],['mist2',300,170]].forEach(([id,x,rx])=>{$(id).setAttribute('cx',x*k);$(id).setAttribute('rx',rx*Math.min(k,2.4))});
+}
+buildSky(430);
+function fitSky(){
+  const sk=document.querySelector('.sky'),top=$('app').getBoundingClientRect().top;let h;
+  if(WIDE.matches)h=$('hero').getBoundingClientRect().bottom-top;
+  else{const f=$('filters');if(!f)return;h=Math.max(f.getBoundingClientRect().top+$('pTasks').scrollTop-top,180)}
+  sk.style.height=h+'px';
+  const W=WIDE.matches?Math.round(innerWidth/h*300/20)*20:430;
+  if(W!==SKW){buildSky(W);applySun()}
+}
 window.addEventListener('resize',fitSky);
 function moonPath(ph,r){
   const k=(1-Math.cos(2*Math.PI*ph))/2,rx=(r*Math.abs(Math.cos(2*Math.PI*ph))).toFixed(2);
@@ -524,7 +623,7 @@ let shootT;
 function shootingStar(){
   clearTimeout(shootT);shootT=setTimeout(shootingStar,25000+Math.random()*50000);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||parseFloat($('stars').style.opacity||0)<.6||document.hidden)return;
-  const l=$('shoot'),x=60+Math.random()*310,y=20+Math.random()*90,dx=-(50+Math.random()*40),dy=22+Math.random()*16;
+  const l=$('shoot'),x=60+Math.random()*(SKW-120),y=20+Math.random()*90,dx=-(50+Math.random()*40),dy=22+Math.random()*16;
   l.setAttribute('x1',x);l.setAttribute('y1',y);l.setAttribute('x2',x+dx);l.setAttribute('y2',y+dy);
   const len=Math.hypot(dx,dy);l.style.strokeDasharray=len;
   l.animate([{strokeDashoffset:len,opacity:0},{strokeDashoffset:len*.4,opacity:.9,offset:.4},{strokeDashoffset:-len,opacity:0}],{duration:900,easing:'ease-out'});
@@ -557,6 +656,7 @@ function applySun(){
   const now=nowForTheme(),alt=sunAlt(now);SUN={alt};
   const pal=paletteAt(alt),root=document.documentElement.style;
   KEYS.forEach((k,i)=>root.setProperty('--'+k,pal[i]));
+  if(window.FX)FX.night=alt< -6;
   root.setProperty('--gold-hi',pal[7]);
   $('tc')&&$('tc').setAttribute('content',pal[0]);
   const {rise,set}=sunTimes(now);
@@ -596,11 +696,44 @@ function grp(title,items,opt={}){
 }
 function plural(n,a,b,c){return n===1?a:n>1&&n<5?b:c}
 
+const FLAME='<svg viewBox="0 0 16 19" aria-hidden="true"><path class="fl" d="M8.3 1.2c.5 3-3.1 4.6-4.6 7.4C2 11.8 3 17.6 8 17.6s6.4-4.9 4.9-8.4c-.5-1.2-1.3-1.9-1.6-3.1-.8.6-1.2 1.4-1.2 2.300C9 7 9.800 3.600 8.300 1.200z"/><path class="fi" d="M8 16.300c-1.900 0-2.700-1.500-2.300-3 .3-1.100 1.500-1.700 1.900-3 1.600 1.100 2.800 2.500 2.500 4.200-.2 1.100-1 1.800-2.100 1.800z"/></svg>';
+const todaysOf=()=>S.tasks.filter(t=>t.due!=null&&t.due<=day(0)&&(!t.done||t.due===day(0)));
+function batMood(i,list){
+  const h=new Date().getHours();
+  if(i.today)return list.length&&list.every(t=>t.done)?'super':'rad';
+  if(h<6||h>=23)return 'spi';
+  return h>=19&&i.n>0?'nervozny':'caka';
+}
+let batShown='';
+function renderHero(){
+  const now=new Date(),list=todaysOf(),todo=list.filter(t=>!t.done).length,done=list.length-todo,late=list.filter(t=>!t.done&&t.due<day(0)).length,i=Seria.info(S);
+  if(wasActive===null)wasActive=i.today;
+  $('dial').innerHTML=ringSVG(list);
+  $('hDate').innerHTML=`${cap(DN[now.getDay()])}<span class="wideonly">, </span><br>${now.getDate()}. ${MN[now.getMonth()]}`;
+  $('hRest').innerHTML=`${todo?`Na dnes ${plural(todo,'zostáva','zostávajú','zostáva')} ${todo} ${plural(todo,'úloha','úlohy','úloh')}`:list.length?'Dnes máš splnené všetko':'Na dnes nemáš nič'}${done&&todo?`,<br> <em>${done} ${plural(done,'hotová','hotové','hotových')}</em>`:''}.${late?`<br> ${late} po termíne.`:''}`;
+  $('streak').className='streak'+(i.today?' lit':'');
+  $('streak').innerHTML=FLAME+`<span>${i.n?`${i.n} ${plural(i.n,'deň','dni','dní')} v rade`:'Začni sériu'}</span>`;
+  $('streak').title=i.n?(i.today?'Dnešok sa už ráta.':'Splň jednu vec a dnešok sa zaráta.')+' Rekord: '+i.best:'Splň úlohu alebo napíš do denníka.';
+  const act=Seria.days(S),wd=(now.getDay()+6)%7;
+  $('week').innerHTML=['po','ut','st','št','pi','so','ne'].map((n,k)=>{const d=ymd(day(k-wd));
+    return `<span class="${act.has(d)?'on':i.free.includes(d)?'free':''} ${k===wd?'now':k>wd?'fut':''}"><i></i>${n}</span>`}).join('');
+  const m=batMood(i,list);
+  if(window.Bat&&m!==batShown){batShown=m;Bat.set(m);if(WIDE.matches){const l=document.querySelector('link[rel=icon]');l.href=Bat.icon(m)}}
+  document.title=todo?`(${todo}) Jaskyňa`:'Jaskyňa';
+  try{if(navigator.setAppBadge)(todo?navigator.setAppBadge(todo):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+}
+const BATSAY={spi:['Pst. Aj netopiere občas spia.','Zzz… Ráno to dáme.'],
+  caka:['Jedna malá vec a ide sa.','Visím tu a čakám. Doslova.','Začni tou najľahšou. Nikomu nepoviem.'],
+  rad:['Dnešok sa už ráta. Pekne.','Ide ti to. Ja by som si pri tom polámal krídla.','Ešte jednu? Alebo aj nie, dnešok máš.'],
+  super:['Všetko hotové. Teraz už len visieť dole hlavou.','Jaskyňa je na teba hrdá. Aj ja, ale nehovor to ďalej.'],
+  nervozny:['Séria visí na vlásku. Ja visím tiež, ale mne to ide.','Stačí jedna vec. Aj pol minúty do denníka.']};
+$('bat').onclick=e=>{e.stopPropagation();batDo('poke');const a=BATSAY[batShown]||BATSAY.caka;snack(a[Math.floor(Math.random()*a.length)])};
+$('streak').onclick=e=>{e.stopPropagation();goPage(3)};
+
 function renderTasks(){
+  renderHero();
   const now=new Date(),open=S.tasks.filter(t=>!t.done);
-  const todays=S.tasks.filter(t=>t.due!=null&&t.due<=day(0)&&(!t.done||t.due===day(0)));
-  const todo=todays.filter(t=>!t.done).length,done=todays.filter(t=>t.done).length;
-  const late=open.filter(t=>t.due!=null&&t.due<day(0)).length;
+  const todays=todaysOf();
   const cnt={today:open.filter(t=>t.due!=null&&t.due<=day(0)).length,week:open.filter(t=>t.due!=null&&t.due<=day(7)).length,all:open.length};
   LISTS.forEach(l=>cnt[l.id]=open.filter(t=>t.l===l.id).length);
   const F=[['today','Dnes'],['week','7 dní'],['all','Všetko']];
@@ -610,52 +743,51 @@ function renderTasks(){
   if(S.f==='today'){
     const lt=open.filter(t=>t.due!=null&&t.due<day(0)).sort(sortT),td=open.filter(t=>t.due===day(0)).sort(sortT);
     body=lt.length||td.length?grp('Po termíne',lt,{late:true,list:true})+grp(lt.length?'Dnes':'',td,{list:true,noDue:true})
-      :`<div class="empty"><b>${todays.length?'Na dnes je hotovo.':'Na dnes nemáš nič.'}</b>${cnt.week?`V najbližších 7 dňoch ${plural(cnt.week,'čaká','čakajú','čaká')} ${cnt.week} ${plural(cnt.week,'úloha','úlohy','úloh')}.`:'Napíš úlohu dole, napríklad „matika zajtra o 15“.'}</div>`;
+      :`<div class="empty"><b>${todays.length?'Na dnes je hotovo.':'Na dnes nemáš nič.'}</b>${cnt.week?`V najbližších 7 dňoch ${plural(cnt.week,'čaká','čakajú','čaká')} ${cnt.week} ${plural(cnt.week,'úloha','úlohy','úloh')}.`:`Napíš úlohu ${WIDE.matches?'hore':'dole'}, napríklad „matika zajtra o 15“.`}</div>`;
   }else if(S.f==='week'){
     body=grp('Po termíne',open.filter(t=>t.due!=null&&t.due<day(0)).sort(sortT),{late:true,list:true});
     for(let i=0;i<=7;i++){const x=new Date(day(i));
       body+=grp(i===0?'Dnes':i===1?'Zajtra':`${cap(DN[x.getDay()])} ${x.getDate()}. ${x.getMonth()+1}.`,open.filter(t=>t.due===day(i)).sort(sortT),{list:true,noDue:true})}
-    if(!cnt.week)body=`<div class="empty"><b>Najbližší týždeň je voľný.</b>Pridaj úlohu dole.</div>`;
+    if(!cnt.week)body=`<div class="empty"><b>Najbližší týždeň je voľný.</b>Pridaj úlohu ${WIDE.matches?'hore':'dole'}.</div>`;
   }else{
     const inL=t=>S.f==='all'||t.l===S.f,o=open.filter(inL),isAll=S.f==='all';
     body=grp('Po termíne',o.filter(t=>t.due!=null&&t.due<day(0)).sort(sortT),{late:true,list:isAll})+
          grp('Naplánované',o.filter(t=>t.due!=null&&t.due>=day(0)).sort(sortT),{list:isAll})+
          grp('Bez termínu',o.filter(t=>t.due==null),{list:isAll});
-    if(!o.length)body=`<div class="empty"><b>Zoznam je prázdny.</b>Pridaj úlohu dole.</div>`;
+    if(!o.length)body=`<div class="empty"><b>Zoznam je prázdny.</b>Pridaj úlohu ${WIDE.matches?'hore':'dole'}.</div>`;
   }
-  const doneList=S.tasks.filter(t=>t.done&&(S.f==='today'||S.f==='week'?t.due!=null&&t.due<=day(S.f==='week'?7:0):S.f==='all'||t.l===S.f));
+  const doneList=S.tasks.filter(t=>t.done&&(S.f==='today'||S.f==='week'?t.due===day(0)||Seria.doneAt(t)>=day(0):S.f==='all'||t.l===S.f));
   if(doneList.length)body+=showDone?grp('Dokončené',doneList,{list:true})+`<button class="more" data-a="done">Skryť dokončené</button>`
     :`<button class="more" data-a="done">Dokončené (${doneList.length})</button>`;
   {const je=S.journal.find(x=>x.d===ymd(day(0)));if(S.f==='today'&&now.getHours()>=19&&!jFilled(je))body=`<button class="more nudge" data-a="journal">Ako sa dnes máš? Zápis do denníka na pol minúty →</button>`+body}
-  body+=`<button class="more foot" data-a="calimp">Z kalendára</button><button class="more foot" data-a="backup">Synchronizácia a záloha</button>`;
+  body+=`${Ntf.offer()?'<button class="more foot" style="color:var(--gold)" data-a="backup">Zapnúť Ušiakove upozornenia</button>':''}<button class="more foot" data-a="calimp">${Sync.on?'Obnoviť kalendár':'Načítať z kalendára'}</button><button class="more foot narrow" data-a="backup">Nastavenia</button><button class="more foot narrow" data-a="sun">${$('sunLbl').textContent}</button>`;
 
   const keep=$('pTasks').scrollTop;
-  $('pTasks').innerHTML=`
-    <div class="head"><div class="dial" id="dial">${ringSVG(todays)}</div>
-      <div class="htxt"><div class="d">${cap(DN[now.getDay()])}<br>${now.getDate()}. ${MN[now.getMonth()]}</div>
-      <div class="r">${todo?`Na dnes ${plural(todo,'zostáva','zostávajú','zostáva')} ${todo} ${plural(todo,'úloha','úlohy','úloh')}`:todays.length?'Dnes máš splnené všetko':'Na dnes nemáš nič'}${done?`,<br><em>${done} ${plural(done,'hotová','hotové','hotových')}</em>`:''}.${late?`<br>${late} po termíne.`:''}</div></div></div>
-    <div class="vista" aria-hidden="true"></div>
+  $('tlist').innerHTML=`
     <div class="fwrap"><nav class="filters" id="filters">${F.map(([k,n])=>`<button class="${S.f===k?'on':''}" data-f="${k}">${n}${cnt[k]?`<sup>${cnt[k]}</sup>`:''}</button>`).join('')}
-      <button class="lbtn ${curL?'on':''} ${menuOpen?'open':''}" data-a="menu" aria-expanded="${menuOpen}">${curL?curL.n:'Zoznamy'}<svg viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1"/></svg></button></nav>
+      ${WIDE.matches?LISTS.map(l=>`<button class="${S.f===l.id?'on':''}" data-f="${l.id}">${l.n}${cnt[l.id]?`<sup>${cnt[l.id]}</sup>`:''}</button>`).join('')
+        :`<button class="lbtn ${curL?'on':''} ${menuOpen?'open':''}" data-a="menu" aria-expanded="${menuOpen}">${curL?curL.n:'Zoznamy'}<svg viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1"/></svg></button>`}</nav>
       <div class="menu ${menuOpen?'on':''}">${LISTS.map(l=>`<button class="${S.f===l.id?'on':''}" data-f="${l.id}">${l.n}<span>${cnt[l.id]||''}</span></button>`).join('')}</div></div>
     <div class="flist ${slideIn}" id="flist">${body}</div>`;
   slideIn='';
   $('pTasks').scrollTop=keep;
   fitSky();
   hands();
+  if(WIDE.matches)renderJournal();
 }
 
 /* ---------------- notes panel ---------------- */
 function when(ts){const x=new Date(ts),d=diff(new Date(ts).setHours(0,0,0,0));
   return d===0?x.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'}):d===-1?'včera':d>-7?DN[x.getDay()]:`${x.getDate()}. ${x.getMonth()+1}.`}
+const isReview=n=>/^rm?-\d/.test(n.id); // hodnotenia od Claude sú v Prehľade
 function renderNotes(focus){
   const ql=q.toLowerCase();
-  const ns=S.notes.filter(n=>!ql||(n.t+' '+n.b).toLowerCase().includes(ql)).sort((a,b)=>(b.pin-a.pin)||(b.ts-a.ts));
-  $('pNotes').innerHTML=`<label class="nsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="nq" placeholder="Hľadať v poznámkach" value="${esc(q)}"></label>
+  const ns=S.notes.filter(n=>!isReview(n)).filter(n=>!ql||(n.t+' '+n.b).toLowerCase().includes(ql)).sort((a,b)=>(b.pin-a.pin)||(b.ts-a.ts));
+  $('pNotes').innerHTML=`<h2 class="colh">Poznámky<button data-a="new">+ Nová</button></h2><label class="nsearch"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="nq" placeholder="Hľadať v poznámkach" value="${esc(q)}"></label>
     ${ns.length?ns.map(n=>`<button class="note ${n.pin?'pin':''}" data-id="${esc(n.id)}"><span class="mk"></span><span class="w">
       <span class="top"><span class="nt">${esc(n.t||'Bez názvu')}</span><span class="tm">${when(n.ts)}</span></span>
       <span class="pv" style="display:block">${esc((n.b||'').replace(/\n/g,'  ')||'Prázdna poznámka')}</span></span></button>`).join('')
-    :`<div class="empty">${ql?'Nič sa nenašlo.':'<b>Zatiaľ žiadne poznámky.</b>Napíš prvú dole.'}</div>`}<button class="more foot" data-a="backup">Synchronizácia a záloha</button>`;
+    :`<div class="empty">${ql?'Nič sa nenašlo.':'<b>Zatiaľ žiadne poznámky.</b>'+(WIDE.matches?'Začni cez „+ Nová“.':'Napíš prvú dole.')}</div>`}<button class="more foot narrow" data-a="backup">Nastavenia</button>`;
   const i=$('nq');i.oninput=()=>{q=i.value;renderNotes(true)};
   if(focus){i.focus();i.setSelectionRange(q.length,q.length)}
 }
@@ -681,24 +813,27 @@ function jForm(e,d,extra){
 function jBind(root,after){
   const grow=a=>{a.style.height='auto';a.style.height=a.scrollHeight+'px'};
   root.querySelectorAll('textarea[data-q]').forEach(a=>{grow(a);
-    a.oninput=()=>{const e=jEntry(a.dataset.d,true);e[a.dataset.q]=a.value;e.ts=Date.now();(e.fu=e.fu||{})[a.dataset.q]=Date.now();grow(a);jTidy(e);save();after&&after()}});
+    a.oninput=()=>{jTyped=Date.now();const e=jEntry(a.dataset.d,true);e[a.dataset.q]=a.value;e.ts=Date.now();(e.fu=e.fu||{})[a.dataset.q]=Date.now();grow(a);jTidy(e);save();after&&after();reward()||renderHero()}});
   root.querySelectorAll('.mood').forEach(m=>m.onclick=ev=>{const b=ev.target.closest('[data-mood]');if(!b)return;
     const e=jEntry(m.dataset.d,true),v=+b.dataset.mood;e.mood=e.mood===v?0:v;e.ts=Date.now();(e.fu=e.fu||{}).mood=Date.now();jTidy(e);save();
-    m.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.mood===e.mood));after&&after()});
+    m.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.mood===e.mood));after&&after();reward()||renderHero()});
 }
 function jTidy(e){if(!jFilled(e)){const i=S.journal.indexOf(e);if(i>=0)S.journal.splice(i,1)}} // prázdny zápis netreba držať ani synchronizovať
 function jPreview(e){return JQ.map(([k])=>(e[k]||'').trim()).filter(Boolean).join(' · ').replace(/\n/g,' ')||'Len nálada'}
+let jTyped=0;
+function jStale(){const m=$('pJournal').querySelector('.mood');if(m&&m.dataset.d!==ymd(day(0)))renderJournal()}
 function renderJournal(){
   const el=$('pJournal');
-  if(el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return; // nerušiť počas písania
+  const ae=document.activeElement; // nerušiť počas písania; po polnoci nechaj dopísať, potom prejdi na nový deň
+  if(el.contains(ae)&&ae.tagName==='TEXTAREA'&&(ae.dataset.d===ymd(day(0))||Date.now()-jTyped<3e5))return;
   const now=new Date(),today=ymd(day(0)),e=jEntry(today),week=jWeek();
   // most medzi úlohami a denníkom: dnes splnené vlastné úlohy a zajtrajšia vec ako úloha
-  const doneToday=S.tasks.filter(t=>t.done&&!t.cal&&(t.u||0)>=day(0)).map(t=>t.t).slice(0,5);
+  const doneToday=S.tasks.filter(t=>t.done&&!t.cal&&Seria.doneAt(t)>=day(0)).map(t=>t.t).slice(0,5);
   const extra={ok:doneToday.length?`<button class="jchip" data-j="done">+ Dnes si splnil: ${esc(doneToday.join(', '))}</button>`:'',
     z:e&&(e.z||'').trim()&&e.zTask!==e.z.trim()?`<button class="jchip" data-j="task">+ Pridať ako úlohu na zajtra</button>`:''};
   const past=S.journal.filter(x=>x.d!==today&&jFilled(x)).sort((a,b)=>a.d<b.d?1:-1);
   const total=past.length+(jFilled(e)?1:0);
-  el.innerHTML=`<div class="jhead"><div class="d">${cap(DN[now.getDay()])}, ${now.getDate()}. ${MN[now.getMonth()]}</div>
+  el.innerHTML=`<h2 class="colh">Denník</h2><div class="jhead"><div class="d">${cap(DN[now.getDay()])}, ${now.getDate()}. ${MN[now.getMonth()]}</div>
       <div class="r">${week?`<em>${week} zo 7 dní</em> · `:''}${total?`${total} ${plural(total,'zápis','zápisy','zápisov')}`:'Prvý zápis. Stačí pár slov.'}</div></div>
     <div class="gh"><span>Ako sa dnes máš</span></div>
     ${jForm(e,today,extra)}
@@ -726,25 +861,34 @@ function openDay(d){
 }
 
 /* ---------------- pager ---------------- */
-let page=0;
 function setLine(p){
-  const bs=$('switch').querySelectorAll('button[data-p]'),i=Math.min(Math.floor(p),bs.length-2),f=p-i,a=bs[i],b=bs[i+1];
+  const bs=[...$('switch').querySelectorAll('button[data-p]')].filter(b=>b.offsetWidth);
+  if(WIDE.matches)p=page===3?1:0;
+  const i=clamp(Math.floor(p),0,bs.length-2),f=p-i,a=bs[i],b=bs[i+1];if(!a||!b)return;
   const l=a.offsetLeft+(b.offsetLeft-a.offsetLeft)*f,w=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*f;
   $('line').style.left=l+'px';$('line').style.width=w+'px';
 }
+function renderStats(){if(page===3&&window.Stats)Stats.render($('pStats'),S,{openNote,openDay})}
+function setPage(np){
+  page=np;
+  $('switch').querySelectorAll('button[data-p]').forEach(x=>x.classList.toggle('on',+x.dataset.p===page));
+  $('dock').classList.toggle('off',page>1);$('app').classList.toggle('nodock',page>1);$('app').classList.toggle('stats',page===3);
+  if(page>1)$('qi').blur();
+  if(page===2)renderJournal();renderStats();
+  $('qi').placeholder=page===1?'Nová poznámka':'Pridať úlohu';updParse();
+}
 $('pager').addEventListener('scroll',()=>{
+  if(WIDE.matches)return;
   const pg=$('pager'),p=pg.scrollLeft/pg.clientWidth;setLine(p);
-  const np=Math.round(p);if(np!==page){page=np;
-    $('switch').querySelectorAll('button[data-p]').forEach((x,i)=>x.classList.toggle('on',i===page));
-    $('dock').classList.toggle('off',page===2);$('app').classList.toggle('nodock',page===2);if(page===2)renderJournal();if(page===2)$('qi').blur();
-    $('qi').placeholder=page?'Nová poznámka':'Pridať úlohu';updParse()}
+  const np=Math.round(p);if(np!==page)setPage(np);
 },{passive:true});
-$('switch').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('pager').scrollTo({left:+b.dataset.p*$('pager').clientWidth,behavior:'smooth'})};
-window.addEventListener('resize',()=>{$('pager').scrollLeft=page*$('pager').clientWidth;setLine(page)});
+$('switch').onclick=e=>{if(e.target.closest('[data-set]')){openBackup();return}const b=e.target.closest('button[data-p]');if(b)goPage(+b.dataset.p)};
+window.addEventListener('resize',()=>{if(!WIDE.matches)$('pager').scrollLeft=page*$('pager').clientWidth;setLine(page)});
+WIDE.addEventListener('change',()=>{menuOpen=false;const p=WIDE.matches?(page===3?3:0):$('pJournal').contains(document.activeElement)?2:page;setPage(p);renderAll();if(!WIDE.matches)$('pager').scrollLeft=p*$('pager').clientWidth;setLine(p)});
 
 /* ---------------- swipe ---------------- */
 const ORDER=()=>['today','week','all',...LISTS.map(l=>l.id)];
-function goPage(p){$('pager').scrollTo({left:p*$('pager').clientWidth,behavior:'smooth'})}
+function goPage(p){if(WIDE.matches){setPage(p===3?3:0);setLine(p);scrollTo(0,0);return}$('pager').scrollTo({left:p*$('pager').clientWidth,behavior:'smooth'})}
 function stepFilter(dir){ // dir +1 = next (swipe left), -1 = previous
   const o=ORDER(),i=o.indexOf(S.f),n=i+dir;
   if(n<0)return false;
@@ -755,7 +899,7 @@ function stepFilter(dir){ // dir +1 = next (swipe left), -1 = previous
   let x0,y0,lock=null,dx=0,target=null;
   const pg=$('pager');
   pg.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(WIDE.matches||(e.pointerType==='mouse'&&e.button!==0))return;
     if(e.target.closest('input,textarea,.menu'))return;
     x0=e.clientX;y0=e.clientY;lock=null;dx=0;target=page===0?$('flist'):null;
   });
@@ -773,7 +917,7 @@ function stepFilter(dir){ // dir +1 = next (swipe left), -1 = previous
     if(target){target.style.transition='transform .25s ease,opacity .25s';target.style.transform='';target.style.opacity=''}
     if(!wasX||Math.abs(d)<55)return;
     if(page===0){const moved=stepFilter(d<0?1:-1);if(moved&&target)target.style.transition='none'}
-    else goPage(Math.max(0,Math.min(2,page+(d>0?-1:1))))
+    else goPage(Math.max(0,Math.min(3,page+(d>0?-1:1))))
   };
   pg.addEventListener('pointerup',end);pg.addEventListener('pointercancel',end);
   // swallow the click that follows a horizontal drag so it doesn't tick a task
@@ -790,16 +934,26 @@ $('pTasks').onclick=e=>{
   if(a.dataset.a==='done'){showDone=!showDone;renderTasks();return}
   if(a.dataset.a==='backup'){openBackup();return}
   if(a.dataset.a==='calimp'){calImport();return}
-  if(a.dataset.a==='journal'){goPage(2);return}
+  if(a.dataset.a==='sun'){$('sunLbl').click();a.textContent=$('sunLbl').textContent;return}
+  if(a.dataset.a==='journal'){if(WIDE.matches)$('pJournal').querySelector('.mood button').focus();else goPage(2);return}
+  if(!a.closest('.task'))return;
   const r=a.closest('.task'),t=S.tasks.find(x=>x.id===r.dataset.id);
   if(a.dataset.a==='tog'){
-    t.done=!t.done;save();r.classList.toggle('done',t.done);
-    if(t.done){const td=S.tasks.filter(x=>x.due!=null&&x.due<=day(0)&&(!x.done||x.due===day(0)));const all=td.length>0&&td.every(x=>x.done)&&t.due!=null&&t.due<=day(0);celebrate(r,a,all);snack(all?'Všetko na dnes je hotové':'Hotovo',()=>{t.done=false;save();renderTasks()});$('dial').innerHTML=ringSVG(S.tasks.filter(x=>x.due!=null&&x.due<=day(0)&&(!x.done||x.due===day(0))));hands();setTimeout(()=>{r.classList.add('gone');setTimeout(renderTasks,300)},850)}
-    else setTimeout(renderTasks,200);
+    const was=t.da;t.done=!t.done;if(t.done)t.da=Date.now();else delete t.da;
+    save();r.classList.toggle('done',t.done);renderHero();
+    if(t.done){const td=todaysOf(),mine=t.due!=null&&t.due<=day(0),all=mine&&td.every(x=>x.done),n=td.filter(x=>x.done).length;
+      fx('task',a,Math.max(n,1),Math.max(td.length,1));
+      const first=reward();
+      if(all)setTimeout(()=>{fx('all');batDo('all')},first?700:250);else if(!first)batDo('task');
+      const i=Seria.info(S);
+      snack(all?'Všetko na dnes je hotové':first&&i.n>1?`${i.n} ${plural(i.n,'deň','dni','dní')} v rade`:'Hotovo',()=>{t.done=false;delete t.da;save();wasActive=Seria.info(S).today;renderTasks()});
+      setTimeout(()=>{r.classList.add('gone');setTimeout(renderTasks,300)},850)}
+    else{wasActive=Seria.info(S).today;setTimeout(renderTasks,200);
+      snack('Vrátené medzi úlohy',()=>{t.done=true;if(was)t.da=was;save();wasActive=Seria.info(S).today;renderTasks()})}
   }
   if(a.dataset.a==='edit')editTask(t);
 };
-$('pNotes').onclick=e=>{if(e.target.closest('[data-a=backup]')){openBackup();return}const n=e.target.closest('.note');if(n)openNote(S.notes.find(x=>x.id===n.dataset.id))};
+$('pNotes').onclick=e=>{if(e.target.closest('[data-a=new]')){const n={id:'n'+Date.now(),t:'',b:'',pin:false,ts:Date.now()};S.notes.push(n);openNote(n);setTimeout(()=>$('nt').focus(),60);return}if(e.target.closest('[data-a=backup]')){openBackup();return}const n=e.target.closest('.note');if(n)openNote(S.notes.find(x=>x.id===n.dataset.id))};
 
 function parse(s){
   let t=' '+s+' ',due=S.f==='today'?0:null,hi=false,l=LISTS.some(x=>x.id===S.f)?S.f:'os';
@@ -815,7 +969,7 @@ function parse(s){
 }
 function updParse(){
   const v=$('qi').value.trim(),el=$('parse');
-  if(page){el.textContent=v?'Enter otvorí novú poznámku':'Napíš názov a stlač Enter';return}
+  if(page===1){el.textContent=v?'Enter otvorí novú poznámku':'Napíš názov a stlač Enter';return}
   if(!v){el.textContent='Termín, čas a výkričník napíš rovno do textu';return}
   const r=parse(v),dl=r.due==null?'bez termínu':r.due===0?'dnes':r.due===1?'zajtra':r.due===2?'pozajtra':(()=>{const x=new Date(day(r.due));return DN[x.getDay()]+' '+x.getDate()+'.'})();
   el.innerHTML=`<b>${dl}${r.time?' o '+r.time:''}</b>${r.hi?', <b>dôležité</b>':''}, ${L(r.l).n}`;
@@ -823,7 +977,7 @@ function updParse(){
 $('qi').oninput=updParse;
 function submit(){
   const v=$('qi').value.trim();if(!v)return;
-  if(page){const n={id:'n'+Date.now(),t:v,b:'',pin:false,ts:Date.now()};S.notes.push(n);save();$('qi').value='';updParse();renderNotes();openNote(n,true);return}
+  if(page===1){const n={id:'n'+Date.now(),t:v,b:'',pin:false,ts:Date.now()};S.notes.push(n);save();$('qi').value='';updParse();renderNotes();openNote(n,true);return}
   const r=parse(v);if(!r.t)return;
   S.tasks.push({id:'t'+Date.now(),t:r.t,l:r.l,hi:r.hi,due:r.due==null?null:day(r.due),time:r.time,done:false,note:''});
   save();$('qi').value='';updParse();renderTasks();snack('Úloha pridaná');
@@ -832,7 +986,8 @@ $('qgo').onclick=submit;$('qi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefau
 
 /* ---------------- sheets ---------------- */
 function openSheet(html,full){const s=$('sheet');s.className='sheet'+(full?' full':'');s.innerHTML=html;requestAnimationFrame(()=>{s.classList.add('on');$('shade').classList.add('on')})}
-function closeSheet(){$('sheet').classList.remove('on');$('shade').classList.remove('on');document.activeElement&&document.activeElement.blur()}
+function closeSheet(){$('sheet').classList.remove('on');$('shade').classList.remove('on');document.activeElement&&document.activeElement.blur();setTimeout(renderStats)}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))$('shade').onclick()});
 $('shade').onclick=()=>{const c=$('sheet').querySelector('[data-close]');c?c.click():closeSheet()};
 
 function choices(name,opts,cur){return `<div class="ch" data-ch="${name}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(v)===String(cur)?'on':''}">${l}</button>`).join('')}</div>`}
@@ -851,7 +1006,7 @@ function editTask(t){
   const calUpd=()=>{const a=$('ecal'),d=st.due==='x'?null:day(st.due);
     if(d==null){a.removeAttribute('href');a.textContent='najprv zvoľ termín';a.className='cal off';return}
     a.href=calLink({t:$('et').value.trim()||t.t,note:$('en').value.trim(),due:d,time:$('etm').value||null});
-    a.textContent=t.cal?'v kalendári, pridať znova':'Do kalendára';a.className='cal'+(t.cal?' done':'')};
+    a.textContent=t.cal?'už je v kalendári, pridať znova':'Do kalendára';a.className='cal'+(t.cal?' done':'')};
   calUpd();$('etm').oninput=calUpd;
   $('ecal').onclick=e=>{if(!$('ecal').href){e.preventDefault();return}t.cal=true;save();setTimeout(calUpd,50)};
   $('sheet').onclick=e=>{
@@ -862,7 +1017,7 @@ function editTask(t){
     if(s.dataset.s==='ok'){const was=body(t);t.t=$('et').value.trim()||t.t;t.note=$('en').value.trim();t.hi=!!st.hi;t.l=st.l;t.due=st.due==='x'?null:day(st.due);t.time=$('etm').value||null;
       if(t.gc&&body(t)!==was)t.keep=true; // upravenú úlohu z kalendára už kalendár nezmaže
       save()}
-    if(s.dataset.s==='del'){const i=S.tasks.indexOf(t);S.tasks.splice(i,1);save();snack('Úloha vymazaná',()=>{S.tasks.splice(i,0,t);save();renderTasks()})}
+    if(s.dataset.s==='del'){const i=S.tasks.indexOf(t);if(i>=0){S.tasks.splice(i,1);save();snack('Úloha vymazaná',()=>{S.tasks.splice(i,0,t);save();renderTasks()})}}
     closeSheet();renderTasks();
   };
 }
@@ -979,7 +1134,66 @@ const Sync=window.Sync=(()=>{
   if(h){history.replaceState(null,'',location.pathname+location.search);
     setTimeout(async()=>{const r=await connect(decodeURIComponent(h[1]));snack(r||'Jaskyňa je pripojená a synchronizuje sa')},300)}
   else if(cfg)setTimeout(refresh,300);
-  return {changed,act,boxHTML,cal,run,get on(){return !!cfg}};
+  return {changed,act,boxHTML,cal,run,call,get on(){return !!cfg}};
+})();
+/* ---------------- upozornenia ----------------
+   Posiela ich Worker (Web Push), takže prídu aj keď je appka zavretá. Na iPhone
+   fungujú len v appke pridanej na plochu. */
+const Ntf=(()=>{
+  const NK=KEY+'-ntf';let st=null,msg='';try{st=JSON.parse(localStorage.getItem(NK))}catch(e){}
+  const keep=()=>{try{st?localStorage.setItem(NK,JSON.stringify(st)):localStorage.removeItem(NK)}catch(e){}};
+  const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const alone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const can=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  const DEF={rano:true,uloha:true,zachrana:true,nedela:true,ranoCas:'07:00'};
+  const prefs=()=>({...DEF,...(st&&st.prefs)});
+  const ui=m=>{if(m!=null)msg=m;const b=$('ntfBox');if(b)b.innerHTML=boxHTML()};
+  const reg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,n)=>setTimeout(()=>n(new Error('appka sa ešte načítava, skús znova')),8000))]);
+  const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  async function subscribe(){
+    const r=await reg(),k=await Sync.call('pkey');let s=await r.pushManager.getSubscription();
+    const have=s&&s.options&&s.options.applicationServerKey;
+    if(have&&btoa(String.fromCharCode(...new Uint8Array(have))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==k.key){await s.unsubscribe();s=null} // server má nový kľúč
+    if(!s){s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)})}
+    await Sync.call('sub',{sub:s.toJSON(),prefs:prefs()});
+    st={ep:s.endpoint,prefs:prefs(),at:Date.now()};keep();return s;
+  }
+  const tg=(k,n,d)=>`<div class="opt"><span>${n}<br><small class="bkw">${d}</small></span><button class="tog ${prefs()[k]?'on':''}" data-s="n" data-n="${k}" role="switch" aria-checked="${!!prefs()[k]}" aria-label="${n}"></button></div>`;
+  function boxHTML(){
+    const o=(d,b='')=>`<div class="opt"><span>Upozornenia<br><small class="bkw">${d}</small></span>${b}</div>`;
+    if(ios&&!alone())return o('Na iPhone fungujú, keď appku otvoríš z plochy. V Safari ťukni na Zdieľať a potom Pridať na plochu');
+    if(!can())return o('Tento prehliadač ich nepodporuje');
+    if(!Sync.on)return o('Dajú sa zapnúť, keď vyššie vložíš kód');
+    if(Notification.permission==='denied')return o('Sú zakázané. Povoľ ich v nastaveniach '+(ios?'iPhonu: Hlásenia → Jaskyňa':'prehliadača pri adrese stránky'));
+    if(!st)return o(esc(msg)||'Ušiak ti pripomenie deň, úlohy a sériu. Najviac dve denne a k tomu úlohy s časom','<button class="cal" data-s="n" data-n="on">Zapnúť</button>');
+    return o(esc(msg)||'Zapnuté na tomto zariadení','<span class="ch" style="gap:22px"><button data-s="n" data-n="test">Skúška</button><button data-s="n" data-n="off">Vypnúť</button></span>')
+      +tg('rano','Ráno',`Čo ťa dnes čaká, o <input type="time" min="07:00" max="11:59" class="time" id="ntfT" aria-label="Čas ranného upozornenia" value="${esc(prefs().ranoCas)}" style="padding:2px 6px">`)
+      +tg('uloha','Pred úlohou','15 minút pred úlohou s časom')
+      +tg('zachrana','Záchrana série','Večer, len ak si v ten deň ešte nič nespravil')
+      +tg('nedela','Nedeľné hodnotenie','Keď ho Claude dopíše');
+  }
+  async function savePrefs(){keep();try{await Sync.call('prefs',{prefs:st.prefs});ui('')}catch(e){ui('Neuložilo sa: '+e.message)}}
+  async function act(a){
+    if(a==='on'){
+      const p=await Notification.requestPermission();
+      if(p!=='granted'){ui(p==='denied'?'':'Upozornenia si nepovolil');return}
+      ui('Zapínam…');
+      try{const s=await subscribe();ui('Zapnuté. Posielam skúšku…');await Sync.call('ntest',{endpoint:s.endpoint})}catch(e){ui('Nepodarilo sa: '+e.message)}
+      renderTasks();return}
+    if(!st)return;
+    if(a==='test'){ui('Posielam…');try{await subscribe();await Sync.call('ntest',{endpoint:st.ep});ui('Skúška je na ceste')}catch(e){ui('Nepodarilo sa: '+e.message)}return}
+    if(a==='off'){const ep=st.ep;st=null;keep();ui('Vypnuté');
+      try{await Sync.call('unsub',{endpoint:ep});const s=await (await reg()).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}return}
+    if(a in DEF){st.prefs={...prefs(),[a]:!prefs()[a]};ui();savePrefs()}
+  }
+  document.addEventListener('change',e=>{if(e.target.id==='ntfT'&&st){if(!/^(0[7-9]|1[01]):\d\d$/.test(e.target.value)){ui('Ráno môže byť od 7:00 do 11:59');return}st.prefs={...prefs(),ranoCas:e.target.value};savePrefs()}});
+  // prihlásenie sa časom mení, preto ho pri štarte obnov; server bez zmeny nič nezapisuje
+  const renew=()=>{if(st&&can()&&Sync.on&&Notification.permission==='granted')subscribe().catch(()=>{})};
+  setTimeout(renew,5000);
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};
+    if(d.typ==='push-zmena')renew();
+    if(d.typ==='otvor'){closeSheet();openHash(String(d.url||'').split('#')[1]||'')}});
+  return {boxHTML,act,offer:()=>!st&&Sync.on&&can()&&(!ios||alone())&&Notification.permission!=='denied'};
 })();
 /* ---------------- iCal: udalosti z tajnej adresy Google Kalendára ----------------
    Rozbalí aj opakované udalosti (denne, týždenne s dňami, mesačne, ročne), výnimky
@@ -1088,7 +1302,7 @@ async function calImport(){
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
   if(txt&&/JASKYNA/.test(txt)){snack(cap(calReport(calText(txt))));return}
   openSheet(`<div class="sbar"><span class="l">Z kalendára</span><button data-close data-s="x">Zavrieť</button></div>
-    <p class="bk">Najjednoduchšie je zapnúť synchronizáciu v časti „Synchronizácia a záloha“ úplne dole v zozname. Kalendár sa potom načíta sám. Ak ju nemáš zapnutú a máš v iPhone skratku <b>Jaskyňa kalendár</b>, spusti ju a vlož sem text, ktorý skopírovala.</p>
+    <p class="bk">Najjednoduchšie je zapnúť synchronizáciu v Nastaveniach. Kalendár sa potom načíta sám. Ak ju nemáš zapnutú a máš v iPhone skratku <b>Jaskyňa kalendár</b>, spusti ju a vlož sem text, ktorý skopírovala.</p>
     <textarea class="tx" id="calt" placeholder="Sem vlož text zo skratky" style="min-height:120px;border:1px solid var(--hair);border-radius:12px;padding:12px"></textarea>
     <div class="opt"><span id="calmsg"></span><button class="cal" data-s="go">Načítať</button></div>`);
   $('sheet').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;
@@ -1097,9 +1311,11 @@ async function calImport(){
 }
 function openBackup(){
   const n=S.tasks.length,m=S.notes.length,j=S.journal.length;
-  openSheet(`<div class="sbar"><span class="l">Synchronizácia a záloha</span><button data-close data-s="x">Hotovo</button></div>
+  openSheet(`<div class="sbar"><span class="l">Nastavenia</span><button data-close data-s="x">Hotovo</button></div>
     <p class="bk">V Jaskyni ${plural(n,'je','sú','je')} ${n} ${plural(n,'úloha','úlohy','úloh')}, ${m} ${plural(m,'poznámka','poznámky','poznámok')} a ${j} ${plural(j,'zápis','zápisy','zápisov')} v denníku. ${Sync.on?'Synchronizujú sa medzi tvojimi zariadeniami a Google Kalendár sa načítava sám.':'Zatiaľ sú len v tomto zariadení.'} Záloha do súboru je poistka navyše. Pri načítaní sa spojí s tým, čo už v appke máš.</p>
     <div id="syncBox">${Sync.boxHTML()}</div>
+    <div id="ntfBox">${Ntf.boxHTML()}</div>
+    <div class="opt"><span>Zvuky<br><small class="bkw">Cinknutie pri splnení, v noci je tichšie</small></span><button class="tog ${window.FX&&FX.muted?'':'on'}" data-s="snd" role="switch" aria-checked="${!(window.FX&&FX.muted)}" aria-label="Zvuky"></button></div>
     <div class="opt"><span>Uložiť zálohu<br><small class="bkw">${S.lastBackup?"Naposledy "+whenTxt(S.lastBackup):"Zatiaľ si ju neposlal"}</small></span><button class="cal" data-s="share">Na Google Disk</button></div>
     <div class="opt"><span>Načítať zálohu zo súboru<br><small class="bkw">Spojí ju s tým, čo už v appke máš</small></span><label class="cal">Vybrať súbor<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
     <p class="bk small" id="bkmsg"></p>`);
@@ -1111,6 +1327,8 @@ function openBackup(){
     snack(msg,()=>{S=old;snapAll();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll()})};
   $('sheet').onclick=async e=>{const s=e.target.closest('[data-s]');if(!s)return;
     if(/^s(conn|go|now|copy|off)$/.test(s.dataset.s)){Sync.act(s.dataset.s);return}
+    if(s.dataset.s==='snd'){FX.muted=!FX.muted;s.classList.toggle('on',!FX.muted);s.setAttribute('aria-checked',!FX.muted);if(!FX.muted)fx('task',s,1,3);return}
+    if(s.dataset.n){Ntf.act(s.dataset.n);return}
     if(s.dataset.s==='share'){const f=backupFile(),file=new File([f.blob],f.name,{type:'application/json'});
       const done=t=>{S.lastBackup=Date.now();save();$('bkmsg').textContent=t};
       if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -1129,7 +1347,7 @@ function openNote(n,focusBody){
   if(focusBody)setTimeout(()=>$('nb').focus(),420);
   $('sheet').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;
     if(s.dataset.s==='pin'){n.pin=!n.pin;save();s.textContent=n.pin?'Odopnúť':'Pripnúť';return}
-    if(s.dataset.s==='del'){const i=S.notes.indexOf(n);S.notes.splice(i,1);save();snack('Poznámka vymazaná',()=>{S.notes.splice(i,0,n);save();renderNotes()})}
+    if(s.dataset.s==='del'){const i=S.notes.indexOf(n);if(i>=0){S.notes.splice(i,1);save();snack('Poznámka vymazaná',()=>{S.notes.splice(i,0,n);save();renderNotes();renderStats()})}}
     else if(!n.t.trim()&&!n.b.trim()){S.notes=S.notes.filter(x=>x!==n);save()}
     closeSheet();renderNotes();
   };
@@ -1138,15 +1356,22 @@ function openNote(n,focusBody){
 let snT;function snack(m,undo){$('snackT').textContent=m;$('snackU').style.display=undo?'':'none';$('snack').classList.add('on');
   $('snackU').onclick=()=>{$('snack').classList.remove('on');undo&&undo()};clearTimeout(snT);snT=setTimeout(()=>$('snack').classList.remove('on'),5000)}
 
-function renderAll(){renderTasks();if(document.activeElement!==$('nq'))renderNotes();renderJournal()}
+/* odkaz z upozornenia: #poznamka=r-2026-12-20 otvorí hodnotenie */
+async function openHash(h){
+  const m=String(h).match(/^poznamka=(rm?-[\d-]{7,10})$/);if(!m){goPage(0);return}
+  if(Sync.on&&!S.notes.some(x=>x.id===m[1]))await Sync.run();
+  goPage(3);const n=S.notes.find(x=>x.id===m[1]);if(n)openNote(n);
+}
+function renderAll(){renderTasks();if(document.activeElement!==$('nq'))renderNotes();renderJournal();renderStats()}
 let shownDay=day(0); // po polnoci prepni Dnes, denník aj kalendár na nový deň
-function dayCheck(){if(day(0)!==shownDay){shownDay=day(0);renderAll();Sync.cal(true).catch(()=>{})}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayCheck()});setInterval(dayCheck,6e4);
+function dayCheck(){if(day(0)!==shownDay){shownDay=day(0);wasActive=null;renderAll();Sync.cal(true).catch(()=>{})}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayCheck()});setInterval(()=>{dayCheck();jStale();renderHero()},6e4);
+$('pJournal').addEventListener('focusout',()=>setTimeout(jStale,200));
+if(window.Bat)Bat.mount($('batIn'));
 applySun();renderAll();setLine(0);
+if(location.hash.startsWith('#poznamka=')){const h=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>openHash(h),600)}
 document.fonts&&document.fonts.ready.then(()=>setLine(page));
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
-
-</body></html>
