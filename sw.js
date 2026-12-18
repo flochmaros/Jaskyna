@@ -1,5 +1,5 @@
 // Jaskyňa: offline režim. Pri každej zmene súborov zvýš verziu.
-const VERZIA = 'jaskyna-v9';
+const VERZIA = 'jaskyna-v10';
 const JADRO = ['./', './index.html', './manifest.json', './icons/icon.svg',
   './seria.js', './bat.js', './fx.js', './stats.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];

@@ -1269,14 +1269,14 @@ function icsEvents(txt,from,to){
    takže dve zariadenia vytvoria tú istú úlohu a po synchronizácii sa nezdvojí. */
 const hashId=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return 'g'+h.toString(36)};
 function calApply(items,full){
-  const t0=day(0),t8=day(8),now=Date.now(),keys=new Set();let added=0,removed=0;
+  const t0=day(0),t8=day(8),keys=new Set();let added=0,removed=0;
   items.forEach(ev=>{
     const d0=new Date(ev.s);d0.setHours(0,0,0,0);let due=d0.getTime(),started=false;
     if(due<t0&&ev.e.getTime()>t0){due=t0;started=true} // viacdňová udalosť, ktorá už beží
     if(due<t0||due>=t8)return;
     const time=ev.all||started?null:String(ev.s.getHours()).padStart(2,'0')+':'+String(ev.s.getMinutes()).padStart(2,'0');
     const key='gc:'+ev.t+'@'+due+'@'+(time||'');keys.add(key);
-    if(S.tasks.some(x=>x.gc===key)||S.deleted['tasks:'+hashId(key)]||(!ev.all&&ev.e.getTime()<now))return;
+    if(S.tasks.some(x=>x.gc===key)||S.deleted['tasks:'+hashId(key)])return; // aj dnešné skončené udalosti, nech sa dajú odškrtnúť
     S.tasks.push({id:hashId(key),t:ev.t,l:'os',hi:false,due,time,done:false,note:ev.cal?'Z kalendára: '+ev.cal:'Z kalendára',gc:key,cal:true});added++});
   if(full)for(let i=S.tasks.length-1;i>=0;i--){const x=S.tasks[i];
     if(x.gc&&!x.done&&!x.keep&&x.due>=t0&&x.due<t8&&!keys.has(x.gc)){S.tasks.splice(i,1);removed++}}
