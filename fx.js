@@ -1,7 +1,7 @@
 /* Zvuky (čisté WebAudio) a animácie odmien. API: FX.task, all, streak, milestone, isMilestone, muted, night.
    Nič odtiaľto nesmie vyhodiť výnimku: odškrtnutie úlohy je dôležitejšie ako zvonček. */
 (function(){
-  const KEY='jaskyna-zvuk',MAX=40;
+  const KEY='jaskyna-zvuk',LOUD='jaskyna-zvuk-ticho',MAX=40;
   const safe=f=>(...a)=>{try{return f(...a)}catch(e){}};
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,15 +13,16 @@
     if(navigator.vibrate){navigator.vibrate(p);return}
     if(!SW||finger)return;
     [].concat(p).reduce((t,ms,i)=>{if(i%2===0)t?setTimeout(safe(tick),t):tick();return t+ms},0)});
-  let muted=false,night=false;
-  try{muted=localStorage.getItem(KEY)==='0'}catch(e){}
+  let muted=false,night=false,loud=false;
+  try{muted=localStorage.getItem(KEY)==='0';loud=localStorage.getItem(LOUD)==='1'}catch(e){}
 
   /* ---------- zvukový kontext ---------- */
   let ac=null,dry,wet,noise;
+  // 'ambient': nevypne hudbu na pozadí a rešpektuje tichý režim iPhonu, 'playback' hrá aj v ňom, ale hudbu preruší
+  const session=safe(()=>{if(navigator.audioSession)navigator.audioSession.type=loud?'playback':'ambient'});
   function ctx(){
     if(ac&&ac.state!=='closed')return ac;
-    // 'ambient': nevypne hudbu na pozadí a rešpektuje tichý prepínač iPhonu
-    try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+    session();
     ac=new (window.AudioContext||window.webkitAudioContext)();
     const sr=ac.sampleRate,lim=ac.createDynamicsCompressor();
     lim.threshold.value=-14;lim.knee.value=10;lim.ratio.value=6;lim.attack.value=.004;lim.release.value=.2;
@@ -38,15 +39,17 @@
   // iOS: kontext sa odomkne len v geste a po návrate z pozadia býva 'interrupted'
   const wake=safe(()=>{if(muted)return;const c=ctx();if(c.state!=='running'){const p=c.resume();p&&p.catch&&p.catch(()=>{})}});
   ['touchend','click','keydown'].forEach(e=>document.addEventListener(e,wake,{capture:true,passive:true}));
-  document.addEventListener('visibilitychange',safe(()=>{if(!document.hidden&&ac&&!muted&&ac.state!=='running')ac.resume().catch(()=>{})}));
+  // iOS po návrate z pozadia občas tvrdí, že kontext beží, a pritom mlčí: zahodiť a pri ďalšom dotyku vyrobiť nový
+  const drop=safe(()=>{const c=ac;ac=null;if(c&&c.state!=='closed')c.close().catch(()=>{})});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
 
   // f(čas, výstup); keď kontext ešte spí, počká naň, ale starý zvuk po chvíli zahodí
   const play=safe((delay,f)=>{
     if(muted)return;
     const c=ctx(),asked=performance.now();
     const go=safe(()=>{
-      const late=(performance.now()-asked)/1000;if(muted||late>.5)return;
-      const out=c.createGain();out.gain.value=night?.13:.24;
+      const late=(performance.now()-asked)/1000;if(muted||late>2||ac!==c)return; // prvé prebudenie zvuku na iPhone trvá aj vyše pol sekundy
+      const out=c.createGain();out.gain.value=night?.4:.75;
       // v noci zastretejšie
       const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=night?2600:9000;
       out.connect(lp);lp.connect(dry);lp.connect(wet);
@@ -269,9 +272,11 @@
         {duration:rnd(2200,3800),delay:200+rnd(0,1500),easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()}
   }
 
-  window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,buzz,
+  window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,
     get muted(){return muted},
     set muted(v){muted=!!v;try{localStorage.setItem(KEY,muted?'0':'1')}catch(e){}
       if(muted){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
+    get canLoud(){return !!navigator.audioSession},get loud(){return loud},
+    set loud(v){loud=!!v;try{localStorage.setItem(LOUD,loud?'1':'0')}catch(e){}drop();session();wake()},
     get night(){return night},set night(v){night=!!v}};
 })();
