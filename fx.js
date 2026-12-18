@@ -5,7 +5,14 @@
   const safe=f=>(...a)=>{try{return f(...a)}catch(e){}};
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const buzz=safe(p=>{navigator.vibrate&&navigator.vibrate(p)});
+  /* iPhone nepozná navigator.vibrate, ťukne však pri prepnutí systémového prepínača. Pri úlohe ho prepína priamo prst
+     (neviditeľný .hap v index.html), tu sa prepína zo skriptu: ide to na iOS 17.4 až 26.4, inde sa nič nestane. */
+  const SW='switch' in HTMLInputElement.prototype;
+  const tick=()=>{const l=document.createElement('label');l.style.display='none';l.innerHTML='<input type="checkbox" switch>';document.head.appendChild(l);l.click();l.remove()};
+  const buzz=safe((p,finger)=>{
+    if(navigator.vibrate){navigator.vibrate(p);return}
+    if(!SW||finger)return;
+    [].concat(p).reduce((t,ms,i)=>{if(i%2===0)t?setTimeout(safe(tick),t):tick();return t+ms},0)});
   let muted=false,night=false;
   try{muted=localStorage.getItem(KEY)==='0'}catch(e){}
 
@@ -135,7 +142,7 @@
 
   /* ---------- odmeny ---------- */
   function task(el,i,n){
-    buzz(12);queue(200);
+    buzz(12,el&&el.classList.contains('hap'));queue(200);
     play(0,(t,out)=>{const f=oct(note(i,n));click(out,t);bell(out,f,t+.04,.95,.42);bell(out,f*1.5,t+.1,.7,.13)});
     const row=el&&el.closest&&el.closest('.task');if(row)row.classList.add('flash');
     dial(false);
