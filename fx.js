@@ -273,7 +273,7 @@
   }
 
   window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,
-    get muted(){return muted},set hold(v){hold=!!v;if(hold){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
+    get muted(){return muted},set hold(v){hold=!!v;if(hold)drop();else wake()},
     set muted(v){muted=!!v;try{localStorage.setItem(KEY,muted?'0':'1')}catch(e){}
       if(muted){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
     get canLoud(){return !!navigator.audioSession},get loud(){return loud},
