@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080504" id="tc">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://jaskyna.flochmaros.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jaskyna.flochmaros.workers.dev https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Jaskyňa</title>
 <meta name="description" content="Úlohy, poznámky a denník v rytme slnka.">
 <link rel="manifest" href="manifest.json">
@@ -183,6 +183,21 @@
   .jent .tm{font-size:12.5px;color:var(--gold)}
   .jent .pv{display:block;font-size:14px;color:var(--ash);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300}
   .sheet .jq{padding-left:0;padding-right:0} .sheet .mood{padding-left:0;padding-right:0}
+  .zv{display:block;padding:14px 22px 0} .zv:empty{display:none}
+  .zv .zh{display:block;font-size:12.5px;color:var(--ash);margin-bottom:4px}
+  .zctl{display:flex;align-items:center;gap:16px;min-height:40px}
+  .zb{font-size:14px;color:var(--gold);min-height:40px;padding:0;display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+  .zb.zgrey{color:var(--ash);margin-left:auto}
+  .zdot{width:9px;height:9px;border-radius:50%;background:var(--ember);animation:zp 1.4s ease-in-out infinite}
+  @keyframes zp{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.zdot{animation:none}}
+  .zlvl{flex:1;height:2px;background:var(--hair);position:relative;overflow:hidden;min-width:30px} .zlvl i{position:absolute;inset:0;background:var(--gold);transform:scaleX(.02);transform-origin:left;transition:transform .1s linear}
+  .zrow{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--hair)}
+  .zp{flex:0 0 32px;height:44px;display:flex;align-items:center;color:var(--gold)} .zp .zw{font-size:14px}
+  .zbar{flex:1;min-width:40px;height:20px;position:relative;cursor:pointer} .zbar::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:var(--ash2)}
+  .zbar i{position:absolute;left:0;right:0;top:9px;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:left}
+  .zl{font-size:13px;color:var(--ash);flex:none} .zm{font-size:12.5px;color:var(--ash2);flex:none}
+  .zx{font-size:12.5px;color:var(--ash2);min-height:44px;flex:none}
+  .sheet .zv{padding-left:0;padding-right:0}
   .codein.raw{text-transform:none;letter-spacing:0;font-size:16px}
   .jsaved{font-size:13px;color:var(--ash)} .mood button{font-size:13px}
   .jq.opt2 span{color:var(--ash2)}
@@ -293,7 +308,7 @@
     .filters{padding:0;justify-content:flex-start;gap:22px;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
     .filters button{font-size:15px}
     .flist{min-height:0}
-    .gh,.more,.empty,.mood,.jq,.jsaved,.jhead{padding-left:0;padding-right:0}
+    .gh,.more,.empty,.mood,.jq,.jsaved,.jhead,.zv{padding-left:0;padding-right:0}
     .task{padding-right:0} .task .mk,.note .mk,.jent .mk{flex-basis:16px;margin-left:-16px}
     .task .bd:hover .t,.note:hover .nt,.jent:hover .nt{color:var(--gold)} .chk:hover{border-color:var(--gold)}
     .note,.jent{padding-right:0;gap:0}
@@ -390,6 +405,7 @@
 <script src="bat.js"></script>
 <script src="fx.js"></script>
 <script src="stats.js"></script>
+<script src="audio.js"></script>
 <script>
 const WIDE=matchMedia('(min-width:960px)');
 const $=id=>document.getElementById(id);
@@ -419,7 +435,7 @@ const okItem=(k,it)=>it&&typeof it==='object'&&typeof it.id==='string'&&/^[\w-]{
 function tidy(k,it){const s=f=>{if(typeof it[f]!=='string')it[f]=it[f]==null?'':String(it[f])},num=f=>{if(it[f]!=null&&!Number.isFinite(it[f]))delete it[f]};
   if(k==='tasks'){s('note');if(it.time!=null&&!/^\d\d:\d\d$/.test(it.time))it.time=null;num('due');num('da')}
   if(k==='notes'){s('t');s('b');if(!Number.isFinite(it.ts))it.ts=+it.u||Date.now()}
-  if(k==='journal'){['v','ok','z','b'].forEach(s);it.mood=[1,2,3,4,5].includes(it.mood)?it.mood:0}
+  if(k==='journal'){['v','ok','z','b'].forEach(s);it.mood=[1,2,3,4,5].includes(it.mood)?it.mood:0;const a=Zvuk.clean(it.a);if(a.length)it.a=a;else delete it.a}
   num('u');return true}
 KINDS.forEach(k=>{S[k]=Array.isArray(S[k])?S[k].filter(it=>okItem(k,it)):[]});
 if(!S.deleted||typeof S.deleted!=='object'||Array.isArray(S.deleted))S.deleted={};
@@ -438,11 +454,13 @@ let fullAt=0;
 const save=()=>{stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(Date.now()-fullAt>6e4){fullAt=Date.now();snack('Nedá sa uložiť, úložisko je plné')}}if(window.Sync)Sync.changed()};
 /* denník: dve zariadenia môžu v ten istý deň písať do rôznych polí, preto sa zápis spája po poliach */
 const JF=['mood','v','ok','z','b'];
-function jMerge(mine,it){const m={...mine,...((it.u||0)>(mine.u||0)?it:{})},fu={};
+function jMerge(mine,it,del){const m={...mine,...((it.u||0)>(mine.u||0)?it:{})},fu={};
   const ft=(x,f)=>x.fu?(x.fu[f]||0):(x.u||0); // bez fu = starý zápis, berie sa čas celého zápisu
   JF.forEach(f=>{const a=ft(mine,f),b=ft(it,f);
     m[f]=b>a?it[f]:mine[f];fu[f]=Math.max(a,b)});
-  m.fu=fu;m.u=Math.max(mine.u||0,it.u||0);return m}
+  m.fu=fu;m.u=Math.max(mine.u||0,it.u||0);
+  const a=Zvuk.merge(mine.a,it.a,del);if(a.length)m.a=a;else delete m.a; // záznamy sa zjednocujú podľa id, zmazané nevstanú
+  return m}
 function mergeIn(d){
   const del={...(S.deleted||{})};Object.entries(d.deleted&&typeof d.deleted==='object'?d.deleted:{}).forEach(([k,v])=>{if(typeof v==='number'&&v<=Date.now()+864e5&&(!del[k]||v>del[k]))del[k]=v});
   let added=0,updated=0;
@@ -450,8 +468,8 @@ function mergeIn(d){
     const map=new Map(S[k].map(it=>[it.id,it]));
     (Array.isArray(d[k])?d[k]:[]).forEach(it=>{if(!okItem(k,it))return;const mine=map.get(it.id);
       const gone=del[k+':'+it.id]>=(it.u||0);
-      if(!mine){map.set(it.id,{...it,u:+it.u||1});if(!gone)added++}
-      else if(k==='journal'){const m=jMerge(mine,it);if(body(m)!==body(mine)){Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,m);if(!gone)updated++}}
+      if(!mine){const c={...it,u:+it.u||1};if(k==='journal'&&c.a){c.a=Zvuk.merge(c.a,[],del);if(!c.a.length)delete c.a}map.set(it.id,c);if(!gone)added++}
+      else if(k==='journal'){const m=jMerge(mine,it,del);if(body(m)!==body(mine)){Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,m);if(!gone)updated++}}
       else if((it.u||0)>(mine.u||0)){const ch=body(it)!==body(mine);Object.keys(mine).forEach(x=>delete mine[x]);Object.assign(mine,it);if(!gone&&ch)updated++}});
     S[k]=[...map.values()].filter(it=>!(del[k+':'+it.id]>=(it.u||0)));
   });
@@ -804,7 +822,7 @@ const MOODS=['zlý','horší','v pohode','dobrý','skvelý'];
 const JQ=[['v','Čo bolo dnes dobré','Hoci aj maličkosť'],['ok','Čo sa mi dnes podarilo','Jedna vec stačí'],['z','Čo je zajtra najdôležitejšie','Jedna vec'],['b','Čokoľvek ďalšie (nepovinné)','Voľne, pre seba']];
 const ymd=t=>{const x=new Date(t),p=n=>String(n).padStart(2,'0');return `${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
 const fromYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
-const jFilled=e=>e&&(e.mood||JQ.some(([k])=>(e[k]||'').trim()));
+const jFilled=e=>e&&(e.mood||(e.a&&e.a.length)||JQ.some(([k])=>(e[k]||'').trim()));
 function jEntry(d,create){let e=S.journal.find(x=>x.d===d);
   if(!e&&create){e={id:'j'+d,d,mood:0,v:'',ok:'',z:'',b:'',ts:Date.now()};S.journal.push(e)}return e}
 function jWeek(){const have=new Set(S.journal.filter(jFilled).map(e=>e.d));let n=0;for(let i=0;i>-7;i--)if(have.has(ymd(day(i))))n++;return n}
@@ -824,7 +842,7 @@ function jBind(root,after){
     m.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.mood===e.mood));after&&after();reward()||renderHero()});
 }
 function jTidy(e){if(!jFilled(e)){const i=S.journal.indexOf(e);if(i>=0)S.journal.splice(i,1)}} // prázdny zápis netreba držať ani synchronizovať
-function jPreview(e){return JQ.map(([k])=>(e[k]||'').trim()).filter(Boolean).join(' · ').replace(/\n/g,' ')||'Len nálada'}
+function jPreview(e){return JQ.map(([k])=>(e[k]||'').trim()).filter(Boolean).join(' · ').replace(/\n/g,' ')||(e.a&&e.a.length?'Hlasový záznam':'Len nálada')}
 let jTyped=0;
 function jStale(){const m=$('pJournal').querySelector('.mood');if(m&&m.dataset.d!==ymd(day(0)))renderJournal()}
 function renderJournal(){
@@ -841,13 +859,14 @@ function renderJournal(){
   el.innerHTML=`<h2 class="colh">Denník</h2><div class="jhead"><div class="d">${cap(DN[now.getDay()])}, ${now.getDate()}. ${MN[now.getMonth()]}</div>
       <div class="r">${week?`<em>${week} zo 7 dní</em> · `:''}${total?`${total} ${plural(total,'zápis','zápisy','zápisov')}`:'Prvý zápis. Stačí pár slov.'}</div></div>
     <div class="gh"><span>Ako sa dnes máš</span></div>
-    ${jForm(e,today,extra)}
+    ${jForm(e,today,extra)}<div class="zv" data-d="${today}" data-rec="1"></div>
     <div class="jsaved" id="jsaved">${jFilled(e)?'Uložené':''}</div>
     ${past.length?`<div class="gh"><span>Predchádzajúce dni</span><span>${past.length}</span></div>`+past.map(x=>{const t=fromYmd(x.d),dd=new Date(t),df=diff(t);
       return `<button class="jent" data-d="${esc(x.d)}"><span class="mk" style="--m:${+x.mood||0}"></span><span class="w"><span class="top">
         <span class="nt">${df===-1?'Včera':cap(DN[dd.getDay()])+' '+dd.getDate()+'. '+(dd.getMonth()+1)+'.'}</span><span class="tm">${MOODS[x.mood-1]||''}</span></span>
         <span class="pv">${esc(jPreview(x))}</span></span></button>`}).join(''):''}`;
   let st;jBind(el,()=>{clearTimeout(st);$('jsaved').textContent='Ukladám…';st=setTimeout(()=>{const j=$('jsaved');if(j)j.textContent='Uložené'},600)});
+  el.querySelectorAll('.zv').forEach(Zvuk.fill);
   el.querySelectorAll('.jent').forEach(b=>b.onclick=()=>openDay(b.dataset.d));
   el.querySelectorAll('[data-j]').forEach(b=>b.onclick=ev=>{ev.preventDefault();
     if(b.dataset.j==='done'){const a=el.querySelector('textarea[data-q=ok]');a.value=(a.value.trim()?a.value.trim()+'\n':'')+doneToday.join(', ');a.oninput();b.remove()}
@@ -857,11 +876,11 @@ function renderJournal(){
 function openDay(d){
   const t=fromYmd(d),x=new Date(t);
   openSheet(`<div class="sbar"><span class="l">${cap(DN[x.getDay()])}, ${x.getDate()}. ${MN[x.getMonth()]}</span><button data-close data-s="ok">Hotovo</button></div>
-    ${jForm(jEntry(d),d)}<button class="del" data-s="del">Vymazať zápis</button>`,true);
-  jBind($('sheet'));
+    ${jForm(jEntry(d),d)}<div class="zv" data-d="${esc(d)}"></div><button class="del" data-s="del">Vymazať zápis</button>`,true);
+  jBind($('sheet'));$('sheet').querySelectorAll('.zv').forEach(Zvuk.fill);
   $('sheet').onclick=e=>{const s=e.target.closest('[data-s]');if(!s)return;
-    if(s.dataset.s==='del'){const i=S.journal.findIndex(z=>z.d===d);if(i>=0){const z=S.journal.splice(i,1)[0];save();
-      snack('Zápis vymazaný',()=>{S.journal.push(z);save();renderJournal()})}}
+    if(s.dataset.s==='del'){const i=S.journal.findIndex(z=>z.d===d);if(i>=0){const z=S.journal.splice(i,1)[0];Zvuk.drop(z);save();
+      snack('Zápis vymazaný',()=>{Zvuk.undrop(z);S.journal.push(z);save();renderJournal()})}}
     closeSheet();renderJournal()};
 }
 
@@ -1052,6 +1071,8 @@ function whenTxt(ts){if(!ts)return 'ešte nikdy';const x=new Date(ts),d=diff(new
    Appka stiahne dáta, spojí ich so svojimi (pri každej položke vyhrá novšia zmena)
    a výsledok nahrá späť. Bez internetu sa nič nestratí, sync dobehne neskôr. */
 const WORKER='https://jaskyna.flochmaros.workers.dev';
+Zvuk.init({key:PROFIL?PROFIL.replace(/[^a-z0-9]/gi,''):'',S:()=>S,save,snack,entry:jEntry,tidy:jTidy,today:()=>ymd(day(0)),today7:()=>ymd(day(-7)),refresh:()=>renderJournal(),
+  on:()=>!!(window.Sync&&Sync.on),call:(a,x)=>Sync.call(a,x)});
 const Sync=window.Sync=(()=>{
   const CK=KEY+'-sync';
   let cfg=null;try{cfg=JSON.parse(localStorage.getItem(CK))}catch(e){}
@@ -1088,7 +1109,7 @@ const Sync=window.Sync=(()=>{
       if(changes){renderAll();snack(`Zosynchronizované: ${changes} ${plural(changes,'zmena','zmeny','zmien')} z druhého zariadenia`)}
       if(cfg){cfg.last=Date.now();saveCfg()}state='idle';err='';
     }catch(e){state='error';err=String(e.message||e)}
-    busy=false;ui();
+    busy=false;ui();Zvuk.sync();
     if(again){again=false;run()}
   }
   async function cal(force){
@@ -1317,7 +1338,7 @@ async function calImport(){
 function openBackup(){
   const n=S.tasks.length,m=S.notes.length,j=S.journal.length;
   openSheet(`<div class="sbar"><span class="l">Nastavenia</span><button data-close data-s="x">Hotovo</button></div>
-    <p class="bk">V Jaskyni ${plural(n,'je','sú','je')} ${n} ${plural(n,'úloha','úlohy','úloh')}, ${m} ${plural(m,'poznámka','poznámky','poznámok')} a ${j} ${plural(j,'zápis','zápisy','zápisov')} v denníku. ${Sync.on?'Synchronizujú sa medzi tvojimi zariadeniami a Google Kalendár sa načítava sám.':'Zatiaľ sú len v tomto zariadení.'} Záloha do súboru je poistka navyše. Pri načítaní sa spojí s tým, čo už v appke máš.</p>
+    <p class="bk">V Jaskyni ${plural(n,'je','sú','je')} ${n} ${plural(n,'úloha','úlohy','úloh')}, ${m} ${plural(m,'poznámka','poznámky','poznámok')} a ${j} ${plural(j,'zápis','zápisy','zápisov')} v denníku. ${Sync.on?'Synchronizujú sa medzi tvojimi zariadeniami a Google Kalendár sa načítava sám.':'Zatiaľ sú len v tomto zariadení.'} Záloha do súboru je poistka navyše. Pri načítaní sa spojí s tým, čo už v appke máš. Hlasové záznamy v nej nie sú.</p>
     <div id="syncBox">${Sync.boxHTML()}</div>
     <div id="ntfBox">${Ntf.boxHTML()}</div>
     <div class="opt"><span>Zvuky<br><small class="bkw">Cinknutie pri splnení, v noci je tichšie</small></span><button class="tog ${window.FX&&FX.muted?'':'on'}" data-s="snd" role="switch" aria-checked="${!(window.FX&&FX.muted)}" aria-label="Zvuky"></button></div>

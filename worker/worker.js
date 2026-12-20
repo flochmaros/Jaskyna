@@ -119,7 +119,7 @@ const streak = (has, today) => {
 // h videné hodnotenia, p čaká na odozvu, w váhy, r nedávne
 const plan = (now, data, st, pf) => {
   const s = structuredClone(st), d = day(now), m = clock(now), out = { s }, ob = a => (a || []).filter(t => t && t.id);
-  const T = ob(data.tasks), J = ob(data.journal).filter(e => e.mood || ['v', 'ok', 'z', 'b'].some(k => String(e[k] || '').trim()));
+  const T = ob(data.tasks), J = ob(data.journal).filter(e => e.mood || (Array.isArray(e.a) && e.a.length) || ['v', 'ok', 'z', 'b'].some(k => String(e[k] || '').trim()));
   const p = s.p, hit = a => a > p.at && a <= p.at + 72e5;
   if (p && (T.some(t => t.done && hit(t.da)) || J.some(e => hit(e.u)))) {
     const w = s.w = s.w || {};
@@ -245,6 +245,21 @@ export default {
         const rev = (cur.rev || 0) + 1;
         await env.DATA.put('stav', JSON.stringify({ rev, at: Date.now(), bk, data: d }));
         return json({ ok: true, rev });
+      }
+
+      // hlasove zaznamy: kazdy pod vlastnym klucom 'au:' + id, mimo 'stav'; appka nahrava kazdy iba raz
+      if (p.a === 'aput' || p.a === 'aget' || p.a === 'adel') {
+        const id = p.id;
+        if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ ok: false, err: 'id' }, 400);
+        if (p.a === 'adel') { await env.DATA.delete('au:' + id); return json({ ok: true }); }
+        if (p.a === 'aget') {
+          const v = await env.DATA.get('au:' + id, 'json');
+          return v ? json({ ok: true, mime: v.m, audio: v.d }) : json({ ok: false, err: 'nie' }, 404);
+        }
+        if (typeof p.audio !== 'string' || p.audio.length > 5.6e6 || !/^[A-Za-z0-9+\/]+={0,2}$/.test(p.audio)) return json({ ok: false, err: 'velke' }, 413);
+        if (!/^audio\/(mp4|webm|ogg|aac|mpeg)$/.test(p.mime)) return json({ ok: false, err: 'mime' }, 400);
+        await env.DATA.put('au:' + id, JSON.stringify({ m: p.mime, d: p.audio }));
+        return json({ ok: true });
       }
 
       if (p.a === 'ics') {

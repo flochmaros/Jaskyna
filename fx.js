@@ -13,7 +13,7 @@
     if(navigator.vibrate){navigator.vibrate(p);return}
     if(!SW||finger)return;
     [].concat(p).reduce((t,ms,i)=>{if(i%2===0)t?setTimeout(safe(tick),t):tick();return t+ms},0)});
-  let muted=false,night=false,loud=false;
+  let muted=false,night=false,loud=false,hold=false; // hold: počas nahrávania mikrofónu ticho
   try{muted=localStorage.getItem(KEY)==='0';loud=localStorage.getItem(LOUD)==='1'}catch(e){}
 
   /* ---------- zvukový kontext ---------- */
@@ -37,7 +37,7 @@
     return ac;
   }
   // iOS: kontext sa odomkne len v geste a po návrate z pozadia býva 'interrupted'
-  const wake=safe(()=>{if(muted)return;const c=ctx();if(c.state!=='running'){const p=c.resume();p&&p.catch&&p.catch(()=>{})}});
+  const wake=safe(()=>{if(muted||hold)return;const c=ctx();if(c.state!=='running'){const p=c.resume();p&&p.catch&&p.catch(()=>{})}});
   ['touchend','click','keydown'].forEach(e=>document.addEventListener(e,wake,{capture:true,passive:true}));
   // iOS po návrate z pozadia občas tvrdí, že kontext beží, a pritom mlčí: zahodiť a pri ďalšom dotyku vyrobiť nový
   const drop=safe(()=>{const c=ac;ac=null;if(c&&c.state!=='closed')c.close().catch(()=>{})});
@@ -45,10 +45,10 @@
 
   // f(čas, výstup); keď kontext ešte spí, počká naň, ale starý zvuk po chvíli zahodí
   const play=safe((delay,f)=>{
-    if(muted)return;
+    if(muted||hold)return;
     const c=ctx(),asked=performance.now();
     const go=safe(()=>{
-      const late=(performance.now()-asked)/1000;if(muted||late>2||ac!==c)return; // prvé prebudenie zvuku na iPhone trvá aj vyše pol sekundy
+      const late=(performance.now()-asked)/1000;if(muted||hold||late>2||ac!==c)return; // prvé prebudenie zvuku na iPhone trvá aj vyše pol sekundy
       const out=c.createGain();out.gain.value=night?.4:.75;
       // v noci zastretejšie
       const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=night?2600:9000;
@@ -273,7 +273,7 @@
   }
 
   window.FX={task:safe(task),all:safe(all),streak:safe(streak),milestone:safe(milestone),isMilestone,
-    get muted(){return muted},
+    get muted(){return muted},set hold(v){hold=!!v;if(hold){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
     set muted(v){muted=!!v;try{localStorage.setItem(KEY,muted?'0':'1')}catch(e){}
       if(muted){try{ac&&ac.state==='running'&&ac.suspend().catch(()=>{})}catch(e){}}else wake()},
     get canLoud(){return !!navigator.audioSession},get loud(){return loud},

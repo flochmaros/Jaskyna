@@ -1,7 +1,7 @@
 // Jaskyňa: offline režim. Pri každej zmene súborov zvýš verziu.
-const VERZIA = 'jaskyna-v13';
+const VERZIA = 'jaskyna-v14';
 const JADRO = ['./', './index.html', './manifest.json', './icons/icon.svg',
-  './seria.js', './bat.js', './fx.js', './stats.js',
+  './seria.js', './bat.js', './fx.js', './stats.js', './audio.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

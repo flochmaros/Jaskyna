@@ -6,7 +6,7 @@
   const ymd=t=>{const x=new Date(t);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())};
   // kedy bola úloha splnená; staré úlohy nemajú da, tam sa berie termín alebo posledná zmena
   const doneAt=t=>!t.done?null:t.da||(t.due!=null&&t.due<=(t.u||Infinity)?t.due:t.u||null);
-  const filled=e=>!!e&&!!(e.mood||['v','ok','z','b'].some(k=>String(e[k]||'').trim()));
+  const filled=e=>!!e&&!!(e.mood||(Array.isArray(e.a)&&e.a.length)||['v','ok','z','b'].some(k=>String(e[k]||'').trim()));
   const prev=d=>{const a=d.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]-1)).toISOString().slice(0,10)};
   function days(S,f){f=f||ymd;const m=new Map();
     const get=d=>{let o=m.get(d);if(!o)m.set(d,o={n:0,j:false,mood:0});return o};
