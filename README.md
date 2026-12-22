@@ -27,6 +27,8 @@ Malý server na Cloudflare Workers ([worker/worker.js](worker/worker.js)) drží
 a sprostredkuje Google Kalendár z jeho tajnej iCal adresy. Appka sa naň pripája tajným kódom.
 Pri každej položke vyhrá novšia zmena, zmazané položky sa nevrátia.
 
+Denné súčty z hodiniek Garmin posiela domáci ThinkPad akciou `gput` a appka ich číta cez `gget`. Sú pod vlastným kľúčom `garmin`, mimo úloh a denníka. Chýbajúce pole znamená nenamerané, nie nulu.
+
 Nastavenie Workera (Cloudflare → Workers & Pages → jaskyna → Settings):
 - `KLUC` (Secret): tajný kód, ten istý vkladáš do appky
 - `ICAL` (Secret): Google Kalendár → Nastavenia → tvoj kalendár → *Tajná adresa vo formáte iCal*

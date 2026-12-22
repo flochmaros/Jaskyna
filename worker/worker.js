@@ -210,6 +210,18 @@ const tick = async env => {
   if (k) await blast(env, n, n.subs, msg, k === 'uloha' ? 900 : k === 'nedela' ? 86400 : 7200);
 };
 
+// ---------- Garmin ----------
+// denne sucty z hodiniek, posiela ich domaci ThinkPad; chybajuce pole = nenamerane, nikdy nie nula
+const GMAX = { spanok: 1440, kroky: 2e5, tep: 250, stres: 100, bbMax: 100, bbMin: 100 };
+const cleanDay = q => {
+  const r = {};
+  if (!q || typeof q !== 'object') return r;
+  for (const k in GMAX) if (Number.isInteger(q[k]) && q[k] > 0 && q[k] <= GMAX[k]) r[k] = q[k];
+  if (Array.isArray(q.tr)) r.tr = q.tr.filter(t => t && /^\d\d:\d\d$/.test(t.c) && /^[a-z0-9_]{1,40}$/.test(t.typ) && Number.isFinite(t.min) && t.min >= 0 && t.min < 6e3)
+    .slice(0, 20).map(t => ({ c: t.c, typ: t.typ, min: Math.round(t.min), ...(t.km > 0 && t.km < 2e3 ? { km: Math.round(t.km * 100) / 100 } : {}) }));
+  return r;
+};
+
 export default {
   async scheduled(ev, env) { await tick(env); },
   async fetch(req, env) {
@@ -260,6 +272,23 @@ export default {
         if (!/^audio\/(mp4|webm|ogg|aac|mpeg)$/.test(p.mime)) return json({ ok: false, err: 'mime' }, 400);
         await env.DATA.put('au:' + id, JSON.stringify({ m: p.mime, d: p.audio }));
         return json({ ok: true });
+      }
+
+      // Garmin: vlastny kluc 'garmin', mimo 'stav'; opakovany beh prepise tie iste dni, nic nezdvoji
+      if (p.a === 'gput') {
+        const E = Object.entries(p.dni && typeof p.dni === 'object' ? p.dni : {});
+        if (!E.length || E.length > 400 || E.some(([d]) => !/^20\d\d-[01]\d-[0-3]\d$/.test(d))) return json({ ok: false, err: 'data' }, 400);
+        const dni = ((await env.DATA.get('garmin', 'json')) || {}).dni || {};
+        for (const [d, q] of E) {
+          const v = { ...dni[d], ...cleanDay(q) };
+          if (Object.keys(v).length) dni[d] = v;
+        }
+        await env.DATA.put('garmin', JSON.stringify({ at: Date.now(), dni }));
+        return json({ ok: true, n: Object.keys(dni).length });
+      }
+      if (p.a === 'gget') {
+        const g = (await env.DATA.get('garmin', 'json')) || { at: 0, dni: {} };
+        return json(g.at && g.at === p.at ? { ok: true, same: true } : { ok: true, at: g.at, dni: g.dni });
       }
 
       if (p.a === 'ics') {
