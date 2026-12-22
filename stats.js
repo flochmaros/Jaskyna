@@ -1,5 +1,6 @@
 /* Prehľad: týždeň/mesiac, grafy bez knižníc (HTML + SVG), farby iba cez CSS premenné.
-   Stats.render(el,S,{openNote(note),openDay(ymd),garmin:{at,dni},when(ts)}) */
+   Stats.render(el,S,{openNote(note),openDay(ymd),garmin:{at,dni},when(ts)})
+   Stats.u sú spoločné časti (dátumy, čistenie údajov z hodiniek, graf po dňoch), používa ich aj zdravie.js */
 (function(root){
   const MOODS=['zlý','horší','v pohode','dobrý','skvelý'];
   const WD=['pondelok','utorok','streda','štvrtok','piatok','sobota','nedeľa'];
@@ -20,33 +21,29 @@
   const dm=d=>{const a=d.split('-');return (+a[2])+'. '+(+a[1])+'.'};
   const long=d=>WD[dow(d)]+' '+dm(d);
   const nf=(v,d)=>v.toLocaleString('sk',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
-  const hm=v=>Math.floor(v/60)+' h '+(v%60)+' min';
+  const hm=v=>(v>=60?Math.floor(v/60)+' h':'')+(v>=60&&v%60?' ':'')+(v%60||!v?v%60+' min':'');
+  const hc=v=>Math.floor(v/60)+':'+p2(v%60);
+  const tight=b=>b.trim().replace(/\s*\n\s*/g,'\n'); // ukážka textu bez prázdnych riadkov
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
   /* druhy tréningov z hodiniek, neznámy sa ukáže ako „tréning“ */
   const SPORT=[[/running/,'beh'],[/cycling|biking/,'bicykel'],[/strength/,'posilňovanie'],[/basketball/,'basketbal'],[/walking/,'chôdza'],[/hiking/,'turistika'],
     [/swimming/,'plávanie'],[/soccer|football/,'futbal'],[/tennis/,'tenis'],[/skiing|snowboard/,'lyžovanie'],[/yoga/,'joga'],[/cardio|hiit/,'kardio']];
   const sport=t=>(SPORT.find(x=>x[0].test(t))||[0,'tréning'])[1];
   const clampMood=m=>{m=Math.round(+m);return m>=1&&m<=5?m:0};
 
+  const TWO=860,GAP=56,SIDE=360; // dva stĺpce od tejto šírky, medzera, pravý stĺpec
   /* stav prežije prekreslenie */
   const st={mode:'w',off:0,el:null,S:null,cb:null,ro:null,w:0};
 
   function today(){return window.Seria?Seria.ymd(Date.now()):fromU(Date.now())}
 
-  function period(mode,off,t){
-    let start,n;
-    if(mode==='w'){start=add(t,-dow(t)+7*off);n=7}
-    else{const a=t.split('-'),u=new Date(Date.UTC(+a[0],a[1]-1+off,1));
-      start=fromU(u.getTime());n=new Date(Date.UTC(u.getUTCFullYear(),u.getUTCMonth()+1,0)).getUTCDate()}
-    const days=[];for(let i=0;i<n;i++)days.push(add(start,i));
-    return {start,end:days[n-1],days}
-  }
-  function prevPeriod(mode,p){
-    if(mode==='w')return period('w',0,add(p.start,-7));
-    const a=p.start.split('-');return period('m',0,fromU(Date.UTC(+a[0],a[1]-2,1)))
-  }
-  function label(mode,p){
+  /* kalendárny týždeň s dňom d, patrí mu nedeľné hodnotenie */
+  function weekOf(d){const start=add(d,-dow(d));return {start,end:add(start,6)}}
+  const monthEnd=k=>{const a=k.split('-');return fromU(Date.UTC(+a[0],+a[1],0))};
+  /* posledných n dní, off = o koľko takých okien dozadu */
+  function span(n,off,t){const end=add(t,off*n),days=[];for(let i=n-1;i>=0;i--)days.push(add(end,-i));return {start:days[0],end,days}}
+  function label(p){
     const a=p.start.split('-'),b=p.end.split('-');
-    if(mode==='m')return MN[a[1]-1]+' '+a[0];
     return (+a[2])+'. '+(a[1]!==b[1]?(+a[1])+'. ':'')+'– '+(+b[2])+'. '+(+b[1])+'. '+b[0];
   }
 
@@ -64,109 +61,116 @@
     const out=new Map(),d=G&&G.dni;if(!d||typeof d!=='object')return out;
     Object.keys(d).forEach(k=>{const q=d[k];if(!RE.test(k)||!q||typeof q!=='object')return;
       const o={};GF.forEach(f=>{o[f]=Number.isFinite(q[f])&&q[f]>0?Math.round(q[f]):0});
-      o.tr=Array.isArray(q.tr)?objs(q.tr).map(t=>({typ:String(t.typ||''),min:Number.isFinite(t.min)&&t.min>0?Math.round(t.min):0,km:Number.isFinite(t.km)&&t.km>0?t.km:0})):null;
+      o.tr=Array.isArray(q.tr)?objs(q.tr).map(t=>({typ:String(t.typ||''),c:/^\d\d?:\d\d$/.test(t.c)?t.c:'',min:Number.isFinite(t.min)&&t.min>0?Math.round(t.min):0,km:Number.isFinite(t.km)&&t.km>0?t.km:0})):null;
       out.set(k,o)});
     return out;
   }
-  function sum(map,days,t,upto){let s=0;for(let i=0;i<days.length&&i<upto;i++){const v=map.get(days[i]);if(v&&days[i]<=t)s+=v.n}return s}
+  /* vlastný zvyk: medián predošlých 28 dní pred dňom d (bez neho), aspoň 7 nameraných dní, inak 0 */
+  function habit(gar,f,d){
+    const v=[];for(let i=1;i<=28;i++){const g=gar.get(add(d,-i));if(g&&g[f])v.push(g[f])}
+    if(v.length<7)return 0;v.sort((a,b)=>a-b);const h=v.length>>1;
+    return Math.round(v.length%2?v[h]:(v[h-1]+v[h])/2);
+  }
+  /* zvyk pre zobrazené obdobie: dnešok je nedokončený, preto sa končí najneskôr včerajškom */
+  const until=m=>m.p.end<m.t?add(m.p.end,1):m.t;
+  const sum=(map,days)=>days.reduce((s,d)=>s+(map.get(d)?map.get(d).n:0),0);
 
   function model(mode,off,S,G){
     S={tasks:objs(S&&S.tasks),journal:objs(S&&S.journal),notes:objs(S&&S.notes)};
-    const t=today(),map=safeDays(S),gar=garminDays(G),p=period(mode,off,t),pp=prevPeriod(mode,p);
-    const elapsed=p.days.filter(d=>d<=t).length;
-    const cur=sum(map,p.days,t,elapsed);
-    const before=sum(map,pp.days,'9999-99-99',Math.min(elapsed,pp.days.length));
+    const len=mode==='w'?7:30,t=today(),map=safeDays(S),gar=garminDays(G),p=span(len,off,t);
+    const cur=sum(map,p.days),before=sum(map,span(len,off-1,t).days);
     let jn=0,msum=0,mc=0;
-    const rows=p.days.map(d=>{const v=map.get(d)||{n:0,j:false,mood:0},fut=d>t;
-      if(!fut){if(v.j)jn++;if(v.mood){msum+=v.mood;mc++}}
-      return {d,n:fut?0:v.n,j:v.j&&!fut,mood:fut?0:v.mood,g:!fut&&gar.get(d)||null,fut,today:d===t}});
+    const rows=p.days.map(d=>{const v=map.get(d)||{n:0,j:false,mood:0};
+      if(v.j)jn++;if(v.mood){msum+=v.mood;mc++}
+      return {d,n:v.n,j:v.j,mood:v.mood,g:gar.get(d)||null,today:d===t}});
     let info={n:0,best:0};try{info=Seria.info(S)}catch(e){}
-    // poznámky od Claude
-    const notes=Array.isArray(S&&S.notes)?S.notes:[];
+    // hodnotenia od Claude: týždeň patrí tam, kde je jeho nedeľa, mesiac tam, kde sa s obdobím prekrýva; inak posledné staršie
     let review=null,anyReview=false,old=null;
-    notes.forEach(n=>{if(!n||typeof n.id!=='string')return;
-      const w=/^r-(\d{4}-\d{2}-\d{2})$/.exec(n.id),m=/^rm-(\d{4}-\d{2})$/.exec(n.id);
-      if(w||m)anyReview=true;
-      let key=null;
-      if(mode==='w'&&w&&w[1]>=p.start&&w[1]<=p.end)key=w[1];
-      if(mode==='m'&&m&&m[1]===p.start.slice(0,7))key=m[1];
-      if(key&&(!review||key>review.key))review={key,n};
-      if(mode==='w'&&w&&w[1]<p.start&&(!old||w[1]>old.key))old={key:w[1],n};
-      if(mode==='m'&&m&&m[1]<p.start.slice(0,7)&&(!old||m[1]>old.key))old={key:m[1],n}});
+    S.notes.forEach(n=>{if(typeof n.id!=='string')return;
+      const m=(mode==='w'?/^r-(\d{4}-\d{2}-\d{2})$/:/^rm-(\d{4}-\d{2})$/).exec(n.id);
+      if(/^rm?-\d/.test(n.id))anyReview=true;if(!m)return;
+      const key=m[1],from=mode==='w'?key:key+'-01',to=mode==='w'?key:monthEnd(key);if(from>p.end)return;
+      if(to>=p.start){if(!review||key>review.key)review={key,n}}
+      else if(!old||key>old.key)old={key,n}});
     // čo sa podarilo
-    const wins=(Array.isArray(S&&S.journal)?S.journal:[]).filter(e=>e&&typeof e.d==='string'&&RE.test(e.d)&&e.d>=p.start&&e.d<=p.end&&e.d<=t&&txt(e.ok))
+    const wins=(Array.isArray(S&&S.journal)?S.journal:[]).filter(e=>e&&typeof e.d==='string'&&RE.test(e.d)&&e.d>=p.start&&e.d<=p.end&&txt(e.ok))
       .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,7);
-    return {t,map,gar,at:G&&+G.at||0,p,pp,elapsed,cur,before,rows,jn,avg:mc?msum/mc:0,mc,info,review:review&&review.n,old:off===0&&!review?old:null,anyReview,wins,
+    return {t,map,gar,at:G&&+G.at||0,p,len,cur,before,rows,jn,avg:mc?msum/mc:0,mc,info,review:review||(off===0?old:null),anyReview,wins,
       hasData:rows.some(r=>r.n)};
   }
 
   /* ---------- CSS ---------- */
   const CSS=`
-.st{container-type:inline-size;container-name:st;color:var(--ivory);padding:4px 0 24px}
+.st{container-type:inline-size;container-name:st;color:var(--ivory)}
 .st *{box-sizing:border-box}
 .st button{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
-.st .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 16px}
-.st .seg{display:inline-flex;border:1px solid var(--hair);border-radius:99px;padding:2px}
-.st .seg button{padding:7px 16px;border-radius:99px;font-size:14px;color:var(--ash);min-height:34px}
-.st .seg button[aria-pressed=true]{background:var(--gold);color:var(--onacc)}
-.st .nav{display:flex;align-items:center;gap:2px}
-.st .nav .lb{min-width:128px;text-align:center;font-size:15px;color:var(--ivory)}
-.st .nav button{width:40px;height:40px;border-radius:99px;color:var(--ivory);display:grid;place-items:center}
+.st section{border-top:1px solid var(--hair);padding:20px 0 26px;min-width:0}
+.st h3{font-size:18px;font-weight:300;line-height:24px;margin-bottom:14px;letter-spacing:.2px}
+.st .hd{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.st .seg{display:inline-flex;gap:18px}
+.st .seg button{position:relative;font-size:15px;color:var(--ash);min-height:44px;transition:color .25s}
+.st .seg button[aria-pressed=true]{color:var(--ivory)}
+.st .seg button[aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;background:var(--gold);transform:translateX(-50%) rotate(45deg)}
+.st .nav{display:flex;align-items:center}
+.st .nav .lb{min-width:108px;text-align:center;font-size:14px;color:var(--ash);white-space:nowrap}
+.st .nav button{width:44px;height:44px;color:var(--ivory);display:grid;place-items:center}
+.st .nav button:last-child{margin-right:-13px}
 .st .nav button:disabled{opacity:.25;cursor:default}
-.st .nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.st .nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.st .num{border:1px solid var(--hair);background:var(--dial);border-radius:14px;padding:12px 14px;min-width:0}
-.st .num .k{font-size:13px;color:var(--ash);line-height:18px;height:18px}
-.st .num .v{font-size:28px;font-weight:300;line-height:38px;height:38px;white-space:nowrap;color:var(--ivory)}
-.st .num .v small{font-size:14px;color:var(--ash);font-weight:400}
-.st .num .s{font-size:13px;color:var(--ash);margin-top:2px;line-height:1.3}
-.st .grid{display:grid;grid-template-columns:1fr;gap:14px}
-.st .card{border:1px solid var(--hair);background:var(--dial);border-radius:14px;padding:14px;min-width:0}
-.st .card h3{font-size:13px;font-weight:400;color:var(--ash);margin-bottom:10px}
-.st .full{grid-column:1/-1}
+.st .nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.st .nums{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.st .num{border-top:1px solid var(--hair);padding:12px 0 16px;min-width:0}
+.st .num .k{font-size:13px;color:var(--ash);line-height:18px}
+.st .num .v{font-size:27px;font-weight:300;line-height:36px;white-space:nowrap}
+.st .num .v small{font-size:14px;line-height:1;margin-left:-2px;color:var(--ash);font-weight:400}
+.st .num .v.no{color:var(--ash)}
+.st .num .s{font-size:13px;color:var(--ash);line-height:1.35}
 .st .ch{position:relative;width:100%;touch-action:manipulation}
 .st .ch svg{display:block;width:100%;height:auto;overflow:visible}
-.st .ch .hit{position:absolute;top:0;background:none;border-radius:6px;padding:0}
+.st .ch .hit,.st .ch .hit.on{position:absolute;top:18px;min-width:0;min-height:0;margin:0;padding:0;border-radius:6px;box-shadow:none}
 .st .ch .hit:focus-visible,.st .ch .hit.on{background:var(--track)}
-.st .ch .hit.fut{cursor:default}
-@media(hover:hover){.st .ch .hit:not(.fut):hover{background:var(--track)}}
-.st .tip{position:absolute;z-index:3;pointer-events:none;background:var(--raise);color:var(--ivory);border:1px solid var(--hair);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.3;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media(hover:hover){.st .ch .hit:hover{background:var(--track)}}
+.st .tip{position:absolute;z-index:3;pointer-events:none;background:var(--raise);color:var(--ivory);border:1px solid var(--hair);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.3;white-space:nowrap;transform:translate(-50%,-100%)}
 .st .tip b{font-weight:500}
 .st .tip span{color:var(--ash)}
-.st .day{border-top:1px solid var(--hair);margin-top:12px;padding-top:12px}
-.st .day .t{font-size:15px;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
-.st .ch .hit.on{border:0;box-shadow:none}
-.st .day dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0}
-.st .day dt{font-size:12.5px;color:var(--ash);line-height:1.3}
+.st .day{margin-top:14px}
+.st .day .t{font-size:16px;margin-bottom:2px;display:flex;align-items:center;justify-content:space-between}
+.st .day dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:0}
+.st .day dt{font-size:12.5px;color:var(--ash);line-height:1.35}
 .st .day dd{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .st .day dd.no{color:var(--ash)}
-.st .fresh{font-size:12.5px;color:var(--ash);margin-top:12px}
-.st .num .mini{margin-top:8px}
-.st .num .mini svg{display:block;overflow:visible}
+.st .fresh{font-size:12.5px;color:var(--ash);margin-top:14px;line-height:1.45}
 .st .lnk{padding:10px 0;border-top:1px solid var(--hair);font-size:15px;line-height:1.45}
 .st .lnk:first-of-type{border-top:0;padding-top:0}
-.st .grid+.nums,.st .nums.g{margin:14px 0}
 .st .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .st text{font-family:inherit;fill:var(--ash)}
-.st text.hot{fill:var(--ivory)}
+.st text.hot{fill:var(--ivory);paint-order:stroke;stroke:var(--black);stroke-width:3px;stroke-linejoin:round}
 .st .heat rect{cursor:pointer}
 .st .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--ash);margin-top:8px}
-.st .legend i{width:12px;height:12px;border-radius:3px;background:var(--hair);display:inline-block}
-.st .rev{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;font-size:15px;line-height:1.5;color:var(--ivory)}
-.st .rev-t{font-weight:500;margin-bottom:6px;font-size:15px}
-.st .muted{color:var(--ash);font-size:15px;line-height:1.45}
-.st .link{margin-top:10px;color:var(--ash);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
-.st .win{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--hair);color:var(--ivory)}
-.st .win:first-of-type{border-top:0}
-.st .win .d{flex:none;width:92px;font-size:13px;color:var(--ash)}
+.st .legend i{width:11px;height:11px;border-radius:3px;background:var(--hair);display:inline-block}
+.st .rev{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.5}
+.st .rev.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.st .rev-t{font-size:16px;margin-bottom:6px;line-height:1.35;overflow-wrap:anywhere}
+.st .cap{font-size:12.5px;color:var(--ash);margin-bottom:6px}
+.st .read{max-width:640px}
+.st .muted{color:var(--ash);font-size:15px;line-height:1.5}
+.st .link{color:var(--gold);font-size:14px;min-height:44px}
+.st .win{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--hair)}
+.st .win:first-of-type{border-top:0;padding-top:0}
+.st .win .d{flex:none;width:106px;font-size:13px;color:var(--ash)}
 .st .win .x{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-@container st (min-width:640px){
-  .st .nums,.st .day dl{grid-template-columns:repeat(4,1fr)}
+.st .col{display:contents}
+.st .cols{display:flex;flex-direction:column}
+@container st (min-width:640px){.st .day dl{grid-template-columns:repeat(3,1fr)}.st .nums.x4{grid-template-columns:repeat(4,1fr)}.st .day dl.x4{grid-template-columns:repeat(4,1fr)}}
+/* počítač: vľavo grafy, vpravo slová; rovnaké stĺpce má Prehľad aj Zdravie (rozmery pozná aj widths) */
+@container st (min-width:${TWO}px){
+  .st .cols{display:grid;grid-template-columns:minmax(0,1fr) ${SIDE}px;column-gap:${GAP}px;align-items:start}
+  .st .col{display:block;min-width:0}
+  .st .nums.x4{margin-top:4px}
+  .st .nums.x4{grid-template-columns:repeat(3,minmax(0,1fr)) ${SIDE+GAP-24}px} .st .nums.x4 .num:last-child{margin-left:${GAP-24}px}
+  .st h3{font-size:20px;margin-bottom:16px}
+  .st section{padding:24px 0 34px}
 }
-@container st (min-width:1100px){
-  .st .grid{grid-template-columns:1fr 1fr;gap:16px}
-  .st .card{padding:18px}
-}
+@media(hover:hover){.st .link:hover,.st .win:hover .x{color:var(--gold)}.st .nav button:not(:disabled):hover,.st .seg button:hover{color:var(--gold)}}
 @media(prefers-reduced-motion:no-preference){.st .tip{animation:stin .12s ease-out}@keyframes stin{from{opacity:0}to{opacity:1}}}
 `;
   function ensureCss(){if(document.getElementById('st-css'))return;const s=document.createElement('style');s.id='st-css';s.textContent=CSS;document.head.appendChild(s)}
@@ -180,7 +184,7 @@
     rows.forEach((r,i)=>{
       const dn=+r.d.slice(8);
       if(mode==='w'){s+=`<text x="${PADL+slot*i+slot/2}" y="${y}" text-anchor="middle" font-size="12" class="${r.today?'hot':''}">${WS[dow(r.d)]}</text>`}
-      else if(dn===1||dn%step===0){s+=`<text x="${PADL+slot*i+slot/2}" y="${y}" text-anchor="middle" font-size="11" class="${r.today?'hot':''}">${dn}</text>`}
+      else if(dn===1||(dn%step===0&&!rows.slice(i+1,i+3).some(q=>+q.d.slice(8)===1))){s+=`<text x="${PADL+slot*i+slot/2}" y="${y}" text-anchor="middle" font-size="11" class="${r.today?'hot':''}">${dn}</text>`}
     });
     return s;
   }
@@ -188,77 +192,64 @@
 
   const trMin=r=>r.g&&r.g.tr?r.g.tr.reduce((a,t)=>a+t.min,0):null;
   const trTxt=r=>r.g.tr.map(t=>sport(t.typ)+(t.min?' '+t.min+' min':'')+(t.km?', '+nf(t.km,1)+' km':'')).join('; ');
-  /* hodnoty jedného dňa slovom: [názov, hodnota alebo '' keď nie je] */
+  const sleepOf=r=>r.g&&r.g.spanok||null;
+  function sleepLane(m){const h=habit(m.gar,'spanok',until(m));
+    return {t:'Spánok, noc pred daným dňom',k:'bars',h:64,v:sleepOf,min:480,lab:hc,ref:h?[h,hc(h)]:[480,'8 h'],none:'v tomto období nenameraný'}}
+  const trainLane=()=>({t:'Tréningy, minúty',k:'bars',h:44,v:trMin,min:30,lab:v=>v,zero:1,none:'v tomto období nenamerané'});
+  /* hodnoty jedného dňa slovom: [názov, hodnota alebo '' keď nie je, čo napísať, keď nie je] */
+  const fSleep=r=>['Spánok',r.g&&r.g.spanok?hm(r.g.spanok):'','nenameraný'];
+  const fTrain=r=>['Tréning',r.g&&r.g.tr&&r.g.tr.length?trTxt(r):'',r.g&&r.g.tr?'žiadny':'nenameraný'];
   function facts(m,r){
-    const g=r.g||{},a=[];
-    if(m.gar.size)a.push(['Spánok',g.spanok?hm(g.spanok):'','nenameraný']);
-    a.push(['Nálada',r.mood?MOODS[r.mood-1]:'','nezapísaná']);
-    if(m.gar.size)a.push(['Tréning',g.tr&&g.tr.length?trTxt(r):'',g.tr?'žiadny':'nenameraný']);
-    a.push(['Splnené úlohy',r.n?String(r.n):'','žiadna']);
-    if(m.gar.size)a.push(['Kroky',g.kroky?nf(g.kroky):'','nenamerané'],['Pokojový tep',g.tep?String(g.tep):'','nenameraný'],
-      ['Stres',g.stres?String(g.stres):'','nenameraný'],['Body Battery',g.bbMax?(g.bbMin?g.bbMin+' až ':'najviac ')+g.bbMax:'','nenameraná']);
-    return a;
+    const a=[['Nálada',r.mood?MOODS[r.mood-1]:'','nezapísaná'],['Splnené úlohy',r.n?String(r.n):'','žiadna']];
+    return m.gar.size?[fSleep(r),a[0],fTrain(r),a[1]]:a;
   }
-  /* deň po dni: spánok, nálada, tréningy a úlohy pod sebou so spoločnou osou dní */
-  function dayChart(m,W,mode){
-    const n=m.rows.length,slot=(W-PADL-2)/n,bw=Math.max(3,Math.min(mode==='w'?28:18,slot*.6)),up=mode==='w'?16:14;
-    const mid=i=>PADL+slot*i+slot/2;let y=0,g='';
-    const lane=(title,h,draw)=>{
-      g+=`<text x="0" y="${y+12}" font-size="12.5">${title}</text>`;const top=y+20+up,base=top+h;
-      g+=`<line x1="${PADL}" x2="${W}" y1="${base+.5}" y2="${base+.5}" stroke="var(--hair)" stroke-width="1"/>`;draw(top,base);y=base+14};
-    // hodnota null = nenamerané, vtedy sa nekreslí nič; nula má slabú čiarku
-    const bars=(val,min,lab,tick)=>(top,base)=>{
-      const v=m.rows.map(val),max=Math.max(min,...v.map(x=>x||0)),best=v.indexOf(Math.max(...v.map(x=>x||0)));
-      if(tick){const q=tick(max);g+=`<line x1="${PADL}" x2="${W}" y1="${base-(base-top)*q[0]/max}" y2="${base-(base-top)*q[0]/max}" stroke="var(--hair)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><text x="${PADL-8}" y="${base-(base-top)*q[0]/max+4}" text-anchor="end" font-size="12">${q[1]}</text>`}
-      m.rows.forEach((r,i)=>{const x=mid(i)-bw/2;
-        if(r.fut||v[i]===0)g+=`<rect x="${x}" y="${base-2}" width="${bw}" height="2" rx="1" fill="var(--gold)" opacity="${r.fut?.12:.28}"/>`;
-        else if(v[i]){const h=Math.max(3,(base-top)*v[i]/max);g+=`<path d="${barPath(x,base-h,bw,h,4)}" fill="var(--gold)"/>`;
-          if(mode==='w'||(!tick&&i===best))g+=`<text x="${mid(i)}" y="${base-h-5}" text-anchor="middle" font-size="12" class="hot">${lab(v[i])}</text>`}});
+  /* deň po dni: pruhy pod sebou so spoločnou osou dní. Pruh = {t názov, h výška, k druh, v(r) hodnota alebo null = nenamerané, none text}
+     bars: od nuly, min = najmenší rozsah, ref = [hodnota, popis] prerušovanej čiary; dots: body, span = najmenší rozsah;
+     range: stĺpec od lo(r) po v(r) na stupnici 0 až 100; mood: nálada 1 až 5 */
+  function dayChart(m,W,s,lanes,factsOf){
+    const mode=s.mode,n=m.rows.length,slot=(W-PADL-2)/n,bw=Math.max(3,Math.min(mode==='w'?26:18,slot*.58)),up=mode==='w'?16:14;
+    const mid=i=>PADL+slot*i+slot/2,rad=mode==='w'?4.5:Math.max(2.5,Math.min(4,slot/3));let y=0,g='';
+    const val=(i,yy,t)=>{g+=`<text x="${mid(i)}" y="${yy}" text-anchor="middle" font-size="12" class="hot">${t}</text>`};
+    const ref=(yy,t)=>{g+=`<line x1="${PADL}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--ash)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><text x="${PADL-8}" y="${yy+4}" text-anchor="end" font-size="12">${t}</text>`};
+    const dots=(yOf,v)=>{let prev=null,seg='',pts='';
+      v.forEach((q,i)=>{if(!q)return;const cx=mid(i),cy=yOf(q);
+        if(prev&&prev.i===i-1)seg+=`<line x1="${prev.x}" y1="${prev.y}" x2="${cx}" y2="${cy}" stroke="var(--gold)" stroke-width="1" opacity=".4"/>`;
+        pts+=`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="var(--gold)"/>`;prev={i,x:cx,y:cy}});g+=seg+pts};
+    const draw={
+      bars(l,v,top,base){const big=Math.max(...v.map(x=>x||0)),max=Math.max(l.min,big,l.ref?l.ref[0]:0),best=v.indexOf(big),Y=q=>base-(base-top)*q/max;
+        if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
+        m.rows.forEach((r,i)=>{const x=mid(i)-bw/2;
+          if(v[i]===0)g+=`<rect x="${x}" y="${base-2}" width="${bw}" height="2" rx="1" fill="var(--gold)" opacity=".28"/>`; // nula má slabú čiarku, nenamerané nič
+          else if(v[i]){const h=Math.max(3,base-Y(v[i]));g+=`<path d="${barPath(x,base-h,bw,h,4)}" fill="var(--gold)"/>`;
+            if(mode==='w'||(!l.ref&&i===best))val(i,base-h-5,l.lab(v[i]))}})},
+      dots(l,v,top,base){const a=v.filter(Boolean).concat(l.ref?[l.ref[0]]:[]),lo=Math.min(...a),hi=Math.max(...a),span=Math.max(l.span,hi-lo),mn=(lo+hi-span)/2,Y=q=>base-9-(base-9-top)*(q-mn)/span;
+        if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
+        dots(Y,v);if(mode==='w')v.forEach((q,i)=>{if(q)val(i,Y(q)-9,l.lab(q))})},
+      range(l,v,top,base){const Y=q=>base-(base-top)*Math.min(100,q)/100;if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
+        m.rows.forEach((r,i)=>{if(!v[i])return;const a=Math.min(l.lo(r)||v[i],v[i]),h=Math.max(4,Y(a)-Y(v[i]));
+          g+=`<rect x="${mid(i)-bw/2}" y="${Y(v[i])}" width="${bw}" height="${h}" rx="${Math.min(4,bw/2,h/2)}" fill="var(--gold)"/>`;if(mode==='w')val(i,Y(v[i])-5,l.lab(v[i]))})},
+      mood(l,v,top,base){const Y=q=>base-8-(base-8-top)*(q-1)/4;
+        g+=`<text x="${PADL-8}" y="${Y(5)+4}" text-anchor="end" font-size="12">skvelý</text><text x="${PADL-8}" y="${Y(1)+4}" text-anchor="end" font-size="12">zlý</text>`;dots(Y,v)}
     };
-    const none=(top,base,t)=>{g+=`<text x="${PADL+(W-PADL)/2}" y="${(top+base)/2+4}" text-anchor="middle" font-size="13">${t}</text>`};
-    if(m.gar.size)lane('Spánok, noc pred daným dňom',64,(top,base)=>{
-      if(!m.rows.some(r=>r.g&&r.g.spanok))return none(top,base,'v tomto období nenameraný');
-      bars(r=>r.g&&r.g.spanok||null,480,v=>Math.floor(v/60)+':'+p2(v%60),()=>[480,'8 h'])(top,base)});
-    lane('Nálada',56,(top,base)=>{
-      const yOf=v=>base-8-(base-8-top)*(v-1)/4;let prev=null,seg='',pts='';
-      g+=`<text x="${PADL-8}" y="${yOf(5)+4}" text-anchor="end" font-size="12">skvelý</text><text x="${PADL-8}" y="${yOf(1)+4}" text-anchor="end" font-size="12">zlý</text>`;
-      if(!m.mc)return none(top,base,W<420?'zapíš si ju v denníku':'zapíš si v denníku, ako sa máš');
-      m.rows.forEach((r,i)=>{if(!r.mood)return;const cx=mid(i),cy=yOf(r.mood);
-        if(prev&&prev.i===i-1)seg+=`<line x1="${prev.x}" y1="${prev.y}" x2="${cx}" y2="${cy}" stroke="var(--gold)" stroke-width="1" opacity=".35"/>`;
-        pts+=`<circle cx="${cx}" cy="${cy}" r="${mode==='w'?5:Math.max(2.5,Math.min(4,slot/3))}" fill="var(--gold)"/>`;prev={i,x:cx,y:cy}});
-      g+=seg+pts});
-    if(m.gar.size)lane('Tréningy, minúty',44,m.rows.some(r=>trMin(r)!=null)?bars(trMin,30,v=>v):(top,base)=>none(top,base,'v tomto období nenamerané'));
-    lane('Splnené úlohy',44,m.hasData?bars(r=>r.n,3,v=>v):(top,base)=>none(top,base,m.p.start>m.t?'ešte nenastalo':'splň jednu a objaví sa tu'));
-    const H=y+8,sel=pick(m);
-    const hits=m.rows.map((r,i)=>`<button type="button" class="hit${r.fut?' fut':''}${r.d===sel?' on':''}" style="left:${PADL+slot*i}px;width:${slot}px;height:${H+6}px" data-d="${r.d}" ${r.fut?'disabled':''} aria-label="${esc(long(r.d)+': '+(r.fut?'ešte nenastal':facts(m,r).slice(0,m.gar.size?4:2).map(f=>f[0]+' '+(f[1]||f[2])).join(', ')))}"></button>`).join('');
-    return `<div class="ch" data-ch="d" style="height:${H+6}px"><svg viewBox="0 0 ${W} ${H+6}" width="${W}" height="${H+6}" aria-hidden="true">${g}${xlabels(m.rows,slot,mode,H)}</svg>${hits}</div>
-      <div class="day" aria-live="polite">${dayBox(m,sel)}</div>
-      ${m.gar.size&&m.at&&st.cb&&st.cb.when?`<div class="fresh">Hodinky naposledy: ${esc(st.cb.when(m.at))}</div>`:''}`;
+    lanes.forEach(l=>{
+      g+=`<text x="0" y="${y+12}" font-size="12.5">${l.t}</text>`;const v=m.rows.map(l.v),has=v.some(q=>q!=null&&q!==0)||(l.zero&&v.some(q=>q===0)),
+        top=y+(has?20+up:18),base=top+(has?l.h*(W>600?1.3:1):26);
+      g+=`<line x1="${PADL}" x2="${W}" y1="${base+.5}" y2="${base+.5}" stroke="var(--hair)" stroke-width="1"/>`;
+      if(has)draw[l.k](l,v,top,base);else g+=`<text x="${PADL+(W-PADL)/2}" y="${(top+base)/2+4}" text-anchor="middle" font-size="13">${l.none}</text>`;
+      y=base+14});
+    const H=y+8,sel=pick(m,s);
+    const hits=m.rows.map((r,i)=>`<button type="button" class="hit${r.d===sel?' on':''}" style="left:${PADL+slot*i}px;width:${slot}px;height:${H-12}px" data-d="${r.d}" aria-label="${esc(long(r.d)+': '+factsOf(r).map(f=>f[0]+' '+(f[1]||f[2])).join(', '))}"></button>`).join('');
+    const own=lanes.some(l=>l.ref&&l.ref[1]!=='8 h');
+    return `<div class="ch" style="height:${H+6}px"><svg viewBox="0 0 ${W} ${H+6}" width="${W}" height="${H+6}" aria-hidden="true">${g}${xlabels(m.rows,slot,mode,H)}</svg>${hits}</div>
+      <div class="day" aria-live="polite">${dayBox(m,sel,factsOf)}</div>
+      ${own?`<div class="fresh">Prerušovaná čiara ukazuje, ako to máš zvyčajne${s===st?', teda za posledné 4 týždne':''}.</div>`:''}`;
   }
-  /* vybraný deň; inak dnešok alebo posledný deň obdobia */
-  function pick(m){const ok=m.rows.filter(r=>!r.fut);return ok.some(r=>r.d===st.sel)?st.sel:ok.length?ok[ok.length-1].d:''}
-  function dayBox(m,d){
-    const r=m.rows.find(x=>x.d===d);if(!r)return '<div class="muted">Toto obdobie ešte nezačalo.</div>';
-    const i=m.rows.indexOf(r),nx=m.rows[i+1],b=(a,p,t,off)=>`<button type="button" data-a="${a}" aria-label="${t}" ${off?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></button>`;
-    return `<div class="t"><span>${esc(cap(long(r.d)))}${r.today?', dnes':''}</span><span class="nav">${b('dprev','M15 5l-7 7 7 7','Predošlý deň',!i)}${b('dnext','M9 5l7 7-7 7','Ďalší deň',!nx||nx.fut)}</span></div><dl>${facts(m,r).map(f=>`<div><dt>${f[0]}</dt><dd class="${f[1]?'':'no'}">${esc(f[1]||f[2])}</dd></div>`).join('')}</dl>`;
-  }
-  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-
-  /* karty ostatných údajov: priemer a malý graf; dnešok je nedokončený, preto sa do priemeru neráta */
-  function gCards(m,w){
-    if(!m.gar.size)return '';
-    const card=(name,f,unit,sub,today,draw)=>{
-      const all=m.rows.filter(r=>r.g&&r.g[f]),past=all.filter(r=>!r.today),use=today||!past.length?all:past;
-      const avg=use.length?use.reduce((a,r)=>a+r.g[f],0)/use.length:0;
-      return `<div class="num"><div class="k">${name}</div><div class="v">${avg?nf(Math.round(avg)):'—'}${avg&&unit?` <small>${unit}</small>`:''}</div>
-        <div class="s">${avg?sub+', '+daysW(use.length):'v tomto období nenamerané'}</div>${all.length?`<div class="mini"><svg viewBox="0 0 ${w} 36" width="${w}" height="36" aria-hidden="true">${draw(all)}</svg></div>`:''}</div>`};
-    const slot=w/m.rows.length,bw=Math.max(2,Math.min(12,slot*.6)),x=r=>slot*(m.rows.indexOf(r)+.5);
-    const bar=f=>all=>{const max=Math.max(...all.map(r=>r.g[f]));return all.map(r=>{const h=Math.max(2,34*r.g[f]/max);return `<path d="${barPath(x(r)-bw/2,35-h,bw,h,2)}" fill="var(--gold)"/>`}).join('')};
-    const dots=f=>all=>{const v=all.map(r=>r.g[f]),lo=Math.min(...v),hi=Math.max(...v),y=r=>hi===lo?18:31-26*(r.g[f]-lo)/(hi-lo);
-      return all.map((r,i)=>(i&&m.rows.indexOf(r)-m.rows.indexOf(all[i-1])===1?`<line x1="${x(all[i-1])}" y1="${y(all[i-1])}" x2="${x(r)}" y2="${y(r)}" stroke="var(--gold)" stroke-width="1" opacity=".35"/>`:'')+`<circle cx="${x(r)}" cy="${y(r)}" r="${Math.max(1.5,Math.min(3,slot/3))}" fill="var(--gold)"/>`).join('')};
-    const span=all=>all.map(r=>{const a=r.g.bbMin||r.g.bbMax,b=r.g.bbMax,h=Math.max(3,34*(b-a)/100);return `<rect x="${x(r)-bw/2}" y="${1+34*(1-b/100)}" width="${bw}" height="${h}" rx="${Math.min(3,bw/2)}" fill="var(--gold)"/>`}).join('');
-    return `<div class="nums g">${card('Kroky','kroky','','priemer na deň',0,bar('kroky'))}${card('Pokojový tep','tep','/min','priemer',1,dots('tep'))}
-      ${card('Stres','stres','zo 100','priemer',0,dots('stres'))}${card('Body Battery','bbMax','zo 100','denné maximum',0,span)}</div>`;
+  /* vybraný deň; inak m.def (deň, ktorý si zvolí stránka) alebo posledný deň obdobia */
+  function pick(m,s){return m.rows.some(r=>r.d===s.sel)?s.sel:m.def||m.p.end}
+  const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,LEFT='M15 5l-7 7 7 7',RIGHT='M9 5l7 7-7 7';
+  function dayBox(m,d,factsOf){
+    const r=m.rows.find(x=>x.d===d),i=m.rows.indexOf(r),f=factsOf(r),b=(a,p,t,off)=>`<button type="button" data-a="${a}" aria-label="${t}" ${off?'disabled':''}>${arrow(p)}</button>`;
+    return `<div class="t"><span>${esc(cap(long(r.d)))}${r.today?', dnes':''}</span><span class="nav">${b('dprev',LEFT,'Predošlý deň',!i)}${b('dnext',RIGHT,'Ďalší deň',i===m.rows.length-1)}</span></div><dl class="${f.length===4?'x4':''}">${f.map(f=>`<div><dt>${f[0]}</dt><dd class="${f[1]?'':'no'}">${esc(f[1]||f[2])}</dd></div>`).join('')}</dl>`;
   }
 
   /* spánok a zvyšok dňa: porovná dni po dlhšom a kratšom spánku za 90 dní. Je to súvislosť, nie príčina.
@@ -279,7 +270,10 @@
       ['Tréningy',cmp(x=>x.g.tr?+(x.g.tr.length>0):null,.15),r=>`Po dlhšom spánku trénuješ v ${nf(r.a*100)} % dní, po kratšom v ${nf(r.b*100)} %.`]];
     const no=R.filter(r=>!r[1].ok);
     if(no.length===3&&N.length<MIN)return `<div class="muted">Porovnám ti, aké máš dni po dlhšom a po kratšom spánku. Potrebujem aspoň ${MIN} dní so spánkom, zatiaľ ich je ${N.length}.</div>`;
-    return R.map(r=>`<div class="lnk">${!r[1].ok?`<span class="muted">${r[0]}: ${r[1].n<MIN?`na porovnanie treba aspoň ${MIN} dní, zatiaľ ich je ${r[1].n}`:'zatiaľ je málo dní po dlhšom alebo po kratšom spánku'}.</span>`:r[1].sure?esc(r[2](r[1])):`<span class="muted">${r[0]}: medzi dlhším a kratším spánkom zatiaľ nevidno jasný rozdiel.</span>`}</div>`).join('')+
+    const dn=r=>`<span class="muted"> (${daysW(r[1].n)})</span>`,same=R.filter(r=>r[1].ok&&!r[1].sure);
+    return R.filter(r=>r[1].sure).map(r=>`<div class="lnk">${esc(r[2](r[1]))}${dn(r)}</div>`).join('')+
+      (same.length?`<div class="lnk muted">Medzi dlhším a kratším spánkom zatiaľ nevidno jasný rozdiel: ${same.map(r=>r[0].toLowerCase()+` (${daysW(r[1].n)})`).join(', ')}.</div>`:'')+
+      no.map(r=>`<div class="lnk muted">${r[0]}: ${r[1].n<MIN?`na porovnanie treba aspoň ${MIN} dní, zatiaľ ich je ${r[1].n}`:'zatiaľ je málo dní po dlhšom alebo po kratšom spánku'}.</div>`).join('')+
       `<div class="fresh">Dlhší spánok je tu aspoň ${hm(cut)}, za posledné 3 mesiace. Je to súvislosť, nie dôkaz, že za to môže spánok.</div>`;
   }
 
@@ -311,71 +305,68 @@
   }
 
   /* ---------- stránka ---------- */
-  function delta(m,mode){
-    const w=mode==='w'?'minulého týždňa':'minulého mesiaca';
-    const d=m.cur-m.before;
-    if(m.before===0&&m.cur===0)return 'zatiaľ nič, začni jednou';
-    const q=mode==='w'?'minulý týždeň':'minulý mesiac';
-    if(d>0)return 'o '+d+' viac ako '+q+' v tomto čase';
-    if(d<0)return 'o '+(-d)+' menej ako '+q+' v tomto čase';
-    return 'rovnako ako '+q+' v tomto čase';
+  function delta(m){
+    const d=m.cur-m.before,q=`predošlých ${m.len} dní`;
+    if(!m.before&&!m.cur)return 'zatiaľ nič, začni jednou';
+    return d?`o ${Math.abs(d)} ${d>0?'viac':'menej'} ako za ${q}`:'rovnako ako za '+q;
+  }
+
+  /* prepínač obdobia a posúvanie. Obdobie sú kĺzavé dni, nie kalendár: na začiatku týždňa by boli grafy skoro prázdne */
+  function head(s,p){
+    return `<div class="hd"><div class="seg" role="group" aria-label="Obdobie">
+        <button type="button" data-a="mode" data-m="w" aria-pressed="${s.mode==='w'}">7 dní</button>
+        <button type="button" data-a="mode" data-m="m" aria-pressed="${s.mode==='m'}">30 dní</button></div>
+      <div class="nav"><button type="button" data-a="prev" aria-label="Staršie obdobie">${arrow(LEFT)}</button>
+        <div class="lb" aria-live="polite">${esc(label(p))}</div>
+        <button type="button" data-a="next" aria-label="Novšie obdobie" ${s.off>=0?'disabled':''}>${arrow(RIGHT)}</button></div></div>`;
   }
   function page(m,W){
-    const mode=st.mode,s=m.info;
-    const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const mode=st.mode,s=m.info,num=(k,v,t)=>`<div class="num"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${t}</div></div>`;
     const moodWord=m.mc?MOODS[Math.max(1,Math.min(5,Math.round(m.avg)))-1]:'—';
-    const seriesSub=s.best>0?'rekord '+daysW(s.best):'rekord ťa ešte čaká';
-    let h=`<div class="hd"><div class="seg" role="group" aria-label="Obdobie">
-        <button type="button" data-a="mode" data-m="w" aria-pressed="${mode==='w'}">Týždeň</button>
-        <button type="button" data-a="mode" data-m="m" aria-pressed="${mode==='m'}">Mesiac</button></div>
-      <div class="nav"><button type="button" data-a="prev" aria-label="Staršie obdobie">${arrow('M15 5l-7 7 7 7')}</button>
-        <div class="lb" aria-live="polite">${esc(label(mode,m.p))}</div>
-        <button type="button" data-a="next" aria-label="Novšie obdobie" ${st.off>=0?'disabled':''}>${arrow('M9 5l7 7-7 7')}</button></div></div>
-    <div class="nums">
-      <div class="num"><div class="k">Splnené úlohy</div><div class="v">${m.cur}</div><div class="s">${esc(delta(m,mode))}</div></div>
-      <div class="num"><div class="k">Séria</div><div class="v">${s.n} <small>${pl(s.n,'deň','dni','dní')}</small></div><div class="s">${esc(seriesSub)}</div></div>
-      <div class="num"><div class="k">Denník</div><div class="v">${m.jn} <small>zo ${daysW(m.elapsed)}</small></div><div class="s">${m.elapsed?(m.jn?'dní so zápisom':'zatiaľ bez zápisu'):'obdobie ešte nezačalo'}</div></div>
-      <div class="num"><div class="k">Nálada</div><div class="v">${esc(moodWord)}</div><div class="s">${m.mc?'priemer z '+m.mc+' '+pl(m.mc,'zápisu','zápisov','zápisov'):'zatiaľ nezapísaná'}</div></div>
+    const lanes=[...(m.gar.size?[sleepLane(m)]:[]),
+      {t:'Nálada',k:'mood',h:56,v:r=>r.mood||null,none:W<420?'zapíš si ju v denníku':'zapíš si v denníku, ako sa máš'},
+      ...(m.gar.size?[trainLane()]:[]),
+      {t:'Splnené úlohy',k:'bars',h:44,v:r=>r.n,min:3,lab:v=>v,none:'splň jednu a objaví sa tu'}];
+    const won=`<section><h3>Čo sa ti podarilo</h3>${wins(m)}</section>`;
+    /* najprv to, čo z údajov vyplýva, až potom čísla a grafy */
+    return head(st,m.p)+`
+    <div class="cols"><div class="col"><section><h3>Hodnotenie od Claude</h3>${review(m,mode)}</section></div>
+      <div class="col">${m.gar.size?`<section><h3>Spánok a zvyšok dňa</h3>${links(m)}</section>`:won}</div></div>
+    <div class="nums x4">
+      ${num('Splnené úlohy',m.cur,esc(delta(m)))}
+      ${num('Séria',s.n+` <small>${pl(s.n,'deň','dni','dní')}</small>`,s.best>0?'rekord '+daysW(s.best):'rekord ťa ešte čaká')}
+      ${num('Denník',m.jn+` <small>${m.len===7?'zo':'z'} ${m.len} dní</small>`,m.jn?'dní so zápisom':'zatiaľ bez zápisu')}
+      ${num('Nálada',esc(moodWord),m.mc?'priemer z '+m.mc+' '+pl(m.mc,'zápisu','zápisov','zápisov'):'zatiaľ nezapísaná')}
     </div>
-    <div class="card"><h3>Deň po dni</h3>${dayChart(m,W.heat,mode)}</div>
-    ${gCards(m,W.mini)||'<div style="height:14px"></div>'}
-    <div class="grid">
-      ${m.gar.size?`<div class="card full"><h3>Spánok a zvyšok dňa</h3>${links(m)}</div>`:''}
-      <div class="card full"><h3>Aktivita</h3>${heat(m,W.heat)}</div>
-      <div class="card"><h3>Hodnotenie od Claude</h3>${review(m,mode)}</div>
-      <div class="card"><h3>Čo sa ti podarilo</h3>${wins(m)}</div>
-    </div>`;
-    return h;
+    <div class="cols"><div class="col">
+      <section><h3>Deň po dni</h3>${dayChart(m,W,st,lanes,r=>facts(m,r))}</section>
+      <section><h3>Aktivita</h3>${heat(m,W)}</section>
+    </div><div class="col">
+      ${m.gar.size?won:''}
+    </div></div>`;
   }
   function review(m,mode){
-    if(m.review){const n=m.review,t=String(n.t==null?'':n.t).trim(),b=String(n.b==null?'':n.b);
-      return `${t?`<div class="rev-t">${esc(t)}</div>`:''}<div class="rev">${esc(b)}</div><button type="button" class="link" data-a="note">Otvoriť poznámku</button>`}
-    if(m.old){const n=m.old.n,t=String(n.t==null?'':n.t).trim(),b=String(n.b==null?'':n.b),k=m.old.key;
-      const cap=mode==='w'?'Za týždeň '+label('w',period('w',0,add(k,-3))):'Za '+MN[+k.slice(5,7)-1]+' '+k.slice(0,4);
-      return `<div class="muted" style="font-size:13px;margin-bottom:6px">${esc(cap)}</div>${t?`<div class="rev-t">${esc(t)}</div>`:''}<div class="rev">${esc(b)}</div><button type="button" class="link" data-a="oldnote">Otvoriť poznámku</button>`}
-    return `<div class="muted">${m.anyReview?'Za toto obdobie hodnotenie nie je.':'Prvé hodnotenie príde v nedeľu večer.'}</div>`;
+    if(!m.review)return `<div class="muted">${m.anyReview?'Za toto obdobie hodnotenie nie je.':'Prvé hodnotenie príde v nedeľu večer.'}</div>`;
+    const {n,key:k}=m.review,t=txt(n.t),b=String(n.b==null?'':n.b);
+    return `<div class="read"><div class="cap">${esc(mode==='w'?'Za týždeň '+label(weekOf(add(k,-3))):'Za '+MN[+k.slice(5,7)-1]+' '+k.slice(0,4))}</div>
+      ${t?`<div class="rev-t">${esc(t)}</div>`:''}<div class="rev cut">${esc(tight(b))}</div><button type="button" class="link" data-a="note">Čítať celé</button></div>`;
   }
   function wins(m){
-    if(!m.wins.length)return `<div class="muted">${m.p.start>m.t?'Toto obdobie ešte nezačalo.':'Keď si do denníka zapíšeš, čo sa ti podarilo, nájdeš to tu. Aj maličkosť sa počíta.'}</div>`;
+    if(!m.wins.length)return '<div class="muted">Keď si do denníka zapíšeš, čo sa ti podarilo, nájdeš to tu. Aj maličkosť sa počíta.</div>';
     return m.wins.map(e=>`<button type="button" class="win" data-a="day" data-d="${esc(e.d)}"><span class="d">${esc(long(e.d))}</span><span class="x">${esc(txt(e.ok))}</span></button>`).join('');
   }
 
+  /* šírka ľavého stĺpca s grafmi; TWO, GAP a SIDE sú tie isté ako v CSS */
   function widths(el){
     const c0=getComputedStyle(el),w=Math.max(280,Math.floor((el.clientWidth||375)-(parseFloat(c0.paddingLeft)||0)-(parseFloat(c0.paddingRight)||0)));
-    // karty majú padding 14/18 + border
-    const pad=w>=1100?38:30,c=w>=640?4:2;
-    return {heat:Math.max(240,w-pad),mini:Math.max(80,Math.floor((w-10*(c-1))/c)-30)};
+    return w>=TWO?w-GAP-SIDE:w;
   }
-  function scrollParent(el){let p=el.parentElement;while(p){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight)return p;p=p.parentElement}return null}
 
   function paint(){
     const el=st.el;if(!el||!el.isConnected)return;
-    ensureCss();
-    const sp=scrollParent(el),sy=sp?sp.scrollTop:0;
-    const W=widths(el);st.w=el.clientWidth;
+    ensureCss();st.w=el.clientWidth;
     st.m=model(st.mode,st.off,st.S,st.cb&&st.cb.garmin);
-    el.innerHTML='<div class="st">'+page(st.m,W)+'</div>';
-    if(sp)sp.scrollTop=sy;
+    el.innerHTML='<div class="st">'+page(st.m,widths(el))+'</div>';
     bind(el);
   }
 
@@ -386,55 +377,53 @@
   }
   function hideTip(ch){(ch||st.el).querySelectorAll('.tip').forEach(t=>t.remove())}
 
-  function bind(el){
-    const m=()=>st.m;
-    const showHit=b=>{if(b.disabled||b.classList.contains('on'))return;st.sel=b.dataset.d;
-      el.querySelectorAll('.hit.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');el.querySelector('.day').innerHTML=dayBox(m(),st.sel)};
-    const showCell=(r,ch)=>{
-      const d=r.dataset.d,v=m().map.get(d)||{n:0,j:false};
-      const cr=r.getBoundingClientRect(),pr=ch.getBoundingClientRect();
-      const body=r.dataset.f==='1'?'ešte nenastal':(v.n?tasksW(v.n):'bez úlohy')+(v.j?', denník':'');
-      showTip(ch,`<b>${esc(long(d))}</b><br><span>${esc(body)}</span>`,cr.left-pr.left+cr.width/2,cr.top-pr.top-4);
-    };
+  /* spoločné ovládanie grafu: obdobie, výber dňa ťuknutím, myšou aj šípkami. more(tlačidlo,data-a) dostane zvyšok */
+  const hover=()=>matchMedia('(hover:hover)').matches;
+  function wire(el,s,repaint,factsOf,more){
+    const show=b=>{if(b.classList.contains('on'))return;s.sel=b.dataset.d;
+      el.querySelectorAll('.hit.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');el.querySelector('.day').innerHTML=dayBox(s.m,s.sel,factsOf)};
     el.onclick=ev=>{
-      const t=ev.target,b=t.closest&&t.closest('[data-a]');
-      if(b&&el.contains(b)){
-        const a=b.dataset.a;
-        if(a==='mode'){if(st.mode!==b.dataset.m){st.mode=b.dataset.m;st.off=0;paint()}return}
-        if(a==='dprev'||a==='dnext'){const h=[...el.querySelectorAll('.hit')],n=h[h.findIndex(x=>x.classList.contains('on'))+(a==='dnext'?1:-1)];
-          if(n){showHit(n);const f=el.querySelector('.day [data-a='+a+']');f&&!f.disabled&&f.focus({preventScroll:true})}return}
-        if(a==='prev'){st.off--;paint();return}
-        if(a==='next'){if(st.off<0){st.off++;paint()}return}
-        if(a==='note'){st.cb&&st.cb.openNote&&m().review&&st.cb.openNote(m().review);return}
-        if(a==='oldnote'){st.cb&&st.cb.openNote&&m().old&&st.cb.openNote(m().old.n);return}
-        if(a==='day'){st.cb&&st.cb.openDay&&st.cb.openDay(b.dataset.d);return}
-      }
-      const hb=t.closest&&t.closest('.hit');
-      if(hb){showHit(hb);return}
-      const rc=t.closest&&t.closest('.heat rect');
-      if(rc){showCell(rc,rc.closest('.ch'));return}
-      hideTip();
+      const b=ev.target.closest('[data-a]'),a=b&&b.dataset.a,hb=ev.target.closest('.hit');
+      if(a==='mode'){if(s.mode!==b.dataset.m){s.mode=b.dataset.m;s.off=0;repaint()}}
+      else if(a==='prev'){s.off--;repaint()}
+      else if(a==='next'){if(s.off<0){s.off++;repaint()}}
+      else if(a==='dprev'||a==='dnext'){const h=[...el.querySelectorAll('.hit')],n=h[h.findIndex(x=>x.classList.contains('on'))+(a==='dnext'?1:-1)];
+        if(n){show(n);const f=el.querySelector('.day [data-a='+a+']');f&&!f.disabled&&f.focus({preventScroll:true})}}
+      else if(hb)show(hb);
+      else if(more)more(ev,a,b);
     };
-    el.onmouseover=ev=>{const t=ev.target,hb=t.closest&&t.closest('.hit');
-      if(hb&&matchMedia('(hover:hover)').matches)showHit(hb);
-      const rc=t.closest&&t.closest('.heat rect');if(rc&&matchMedia('(hover:hover)').matches)showCell(rc,rc.closest('.ch'))};
-    el.onmouseout=ev=>{const t=ev.target;if(t.closest&&t.closest('.heat rect')&&matchMedia('(hover:hover)').matches)hideTip(t.closest('.ch'))};
-    el.onfocusin=ev=>{const hb=ev.target.closest&&ev.target.closest('.hit');if(hb)showHit(hb)};
+    el.onmouseover=ev=>{const hb=ev.target.closest('.hit');if(hb&&hover())show(hb)};
+    el.onfocusin=ev=>{const hb=ev.target.closest('.hit');if(hb)show(hb)};
+  }
+  function bind(el){
+    const showCell=r=>{
+      const ch=r.closest('.ch'),d=r.dataset.d,v=st.m.map.get(d)||{n:0,j:false},cr=r.getBoundingClientRect(),pr=ch.getBoundingClientRect();
+      const body=r.dataset.f==='1'?'ešte nenastal':(v.n?tasksW(v.n):'bez úlohy')+(v.j?', denník':'');
+      showTip(ch,`<b>${esc(long(d))}</b><br><span>${esc(body)}</span>`,cr.left-pr.left+cr.width/2,cr.top-pr.top-4)};
+    wire(el,st,paint,r=>facts(st.m,r),(ev,a,b)=>{const cb=st.cb,rc=ev.target.closest('.heat rect');
+      if(a==='note')cb.openNote&&st.m.review&&cb.openNote(st.m.review.n);
+      else if(a==='day')cb.openDay&&cb.openDay(b.dataset.d);
+      else if(rc)showCell(rc);else hideTip()});
+    const over=el.onmouseover;
+    el.onmouseover=ev=>{over(ev);const rc=ev.target.closest('.heat rect');if(rc&&hover())showCell(rc)};
+    el.onmouseout=ev=>{const rc=ev.target.closest('.heat rect');if(rc&&hover())hideTip(rc.closest('.ch'))};
     el.onkeydown=ev=>{if(ev.key==='Escape')hideTip()};
   }
 
-  function render(el,S,cb){
+  /* pripojí stránku k prvku a prekreslí ju, keď sa zmení jeho šírka */
+  function mount(s,el,S,cb,repaint){
     if(!el)return;
-    if(st.ro){st.ro.disconnect();st.ro=null}
-    st.el=el;st.S=S||{};st.cb=cb||{};
-    paint();
+    if(s.ro){s.ro.disconnect();s.ro=null}
+    s.el=el;s.S=S||{};s.cb=cb||{};
+    repaint();
     if(window.ResizeObserver){
-      st.ro=new ResizeObserver(()=>{
-        if(!st.el||!st.el.isConnected){st.ro&&st.ro.disconnect();return}
-        const w=st.el.clientWidth;if(w&&Math.abs(w-st.w)>=2)paint();
+      s.ro=new ResizeObserver(()=>{
+        if(!s.el||!s.el.isConnected){s.ro&&s.ro.disconnect();return}
+        const w=s.el.clientWidth;if(w&&Math.abs(w-s.w)>=2)repaint();
       });
-      st.ro.observe(el);
+      s.ro.observe(el);
     }
   }
-  root.Stats={render};
+  root.Stats={render:(el,S,cb)=>mount(st,el,S,cb,paint),
+    u:{esc,txt,tight,objs,pl,nf,hm,hc,cap,dm,dow,add,long,sport,RE,today,span,garminDays,habit,until,widths,ensureCss,sleepLane,fSleep,fTrain,dayChart,trainLane,head,wire,mount}};
 })(typeof self!=='undefined'?self:globalThis);

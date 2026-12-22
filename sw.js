@@ -1,11 +1,12 @@
-// Jaskyňa: offline režim. Pri každej zmene súborov zvýš verziu.
-const VERZIA = 'jaskyna-v16';
+// Jaskyňa: offline režim. Pri každej zmene súborov zvýš verziu tu aj v ?v= pri skriptoch v index.html,
+// inak prehliadač môže 10 minút miešať staré a nové súbory.
+const VERZIA = 'jaskyna-v17';
 const JADRO = ['./', './index.html', './manifest.json', './icons/icon.svg',
-  './seria.js', './bat.js', './fx.js', './stats.js', './audio.js',
+  './seria.js', './bat.js', './fx.js', './stats.js', './zdravie.js', './audio.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERZIA).then(c => c.addAll(JADRO)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERZIA).then(c => c.addAll(JADRO.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()

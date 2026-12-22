@@ -1,6 +1,6 @@
 # Jaskyňa
 
-Úlohy, poznámky a denník v rytme slnka. Farby sa menia podľa skutočného slnka nad Breznom, v noci bez modrého svetla.
+Úlohy, denník a zdravie v rytme slnka. Farby sa menia podľa skutočného slnka nad Breznom, v noci bez modrého svetla.
 
 **Appka:** https://flochmaros.github.io/Jaskyna/
 
@@ -15,11 +15,11 @@ Na počítači stačí otvoriť adresu v Chrome, rozloženie sa prispôsobí sam
 ## Čo vie
 - **Úlohy:** termín a čas píšeš rovno do textu („nemčina zajtra o 16“, „basket v piatok 18:30“), výkričník = dôležité.
 - **Google Kalendár:** udalosti na dnes a 7 dní sa samy objavia v úlohách (aj opakované, napr. škola). Zrušená udalosť zmizne, nič sa nezdvojí.
-- **Poznámky** s vyhľadávaním a pripínaním.
-- **Denník:** jeden zápis na deň, nálada a tri krátke otázky. K dňu môžeš nahrať aj hlas (do 5 minút, viac záznamov); záznamy sú v zariadení, cez synchronizáciu idú aj na server (akcie `aput`/`aget`/`adel` vo Workeri, treba ho nasadiť znova) a v záložnom súbore nie sú.
+- **Denník:** jeden zápis na deň, nálada, hlasový záznam a tri krátke otázky. Záznam má najviac 5 minút a môže ich byť viac. Ostáva v zariadení, cez synchronizáciu ide aj na server (akcie `aput`/`aget`/`adel` vo Workeri, treba ho nasadiť znova) a v záložnom súbore nie je.
 - **Séria:** deň sa ráta, keď splníš úlohu alebo píšeš denník. Jeden voľný deň za týždeň ju nezruší.
 - **Ušiak**, netopier, ktorý reaguje na to, ako ti ide, a posiela upozornenia (najviac dve všeobecné denne, v noci ticho).
-- **Prehľad:** týždeň a mesiac deň po dni (spánok, nálada, tréningy, úlohy), karty z hodiniek, porovnanie dní po dlhšom a kratšom spánku a hodnotenie od Claude.
+- **Zdravie:** denná správa od Claude, jedna veta o tom, ako na tom dnes si (pravidlá sú pri funkcii `verdikt` v `zdravie.js`), dnešný spánok (plný kruh = 8 hodín), Body Battery, pokojový tep, stres a kroky z hodiniek, vývoj spánku, tepu, Body Battery a tréningov za 7 a 30 dní a posledné tréningy s týždenným súčtom. Čísla sa porovnávajú s tvojím zvykom (medián predošlých 28 dní, aspoň 7 nameraných), nie s normou. Dnešné kroky, stres a Body Battery sú priebežné, preto sa neporovnávajú.
+- **Prehľad:** ako to spolu súvisí. Hodnotenie od Claude, porovnanie dní po dlhšom a kratšom spánku, čísla, posledných 7 alebo 30 dní deň po dni (spánok, nálada, tréningy, úlohy) a aktivita.
 - **Synchronizácia** mobilu a počítača, funguje aj offline (dobehne, keď je internet).
 
 ## Ako funguje synchronizácia
@@ -28,6 +28,8 @@ a sprostredkuje Google Kalendár z jeho tajnej iCal adresy. Appka sa naň pripá
 Pri každej položke vyhrá novšia zmena, zmazané položky sa nevrátia.
 
 Denné súčty z hodiniek Garmin posiela domáci ThinkPad akciou `gput` a appka ich číta cez `gget`. Sú pod vlastným kľúčom `garmin`, mimo úloh a denníka. Chýbajúce pole znamená nenamerané, nie nulu.
+
+Texty od Claude sú v poli `notes` (`t` nadpis, `b` text), synchronizujú sa a zálohujú: `r-RRRR-MM-DD` týždeň, `rm-RRRR-MM` mesiac, `rd-RRRR-MM-DD` denná správa (krátky nadpis, 1 až 3 krátke odseky). Týždeň a mesiac ukazuje Prehľad, dennú správu Zdravie, najviac 3 dni starú. Odkaz `#poznamka=<id>` otvorí to správne. Bežné poznámky appka už neukazuje, staré však v údajoch a v zálohe ostávajú.
 
 Nastavenie Workera (Cloudflare → Workers & Pages → jaskyna → Settings):
 - `KLUC` (Secret): tajný kód, ten istý vkladáš do appky
@@ -38,8 +40,8 @@ Nastavenie Workera (Cloudflare → Workers & Pages → jaskyna → Settings):
 Kód ani iCal adresu nikdy nedávaj do GitHubu.
 
 ## Súbory
-`index.html` appka, `seria.js` séria, `bat.js` netopier, `fx.js` zvuky a oslavy, `stats.js` Prehľad, `audio.js` hlasový denník, `sw.js` offline režim a upozornenia, `worker/worker.js` server.
+`index.html` appka, `seria.js` séria, `bat.js` netopier, `fx.js` zvuky a oslavy, `stats.js` Prehľad a spoločné grafy, `zdravie.js` Zdravie (potrebuje `stats.js`), `audio.js` hlasový denník, `sw.js` offline režim a upozornenia, `worker/worker.js` server.
 Pravidlá série sú v `seria.js` aj vo `worker/worker.js`, meň ich naraz.
 
 ## Úpravy
-Po každej zmene súborov zvýš `VERZIA` v `sw.js`, inak mobil môže ukázať starú verziu.
+Po každej zmene súborov zvýš `VERZIA` v `sw.js` a rovnaké číslo `?v=` pri skriptoch v `index.html`, inak mobil môže chvíľu miešať starú a novú verziu.

@@ -1,7 +1,7 @@
 {
   "name": "Jaskyňa",
   "short_name": "Jaskyňa",
-  "description": "Úlohy a poznámky v rytme slnka.",
+  "description": "Úlohy, denník a zdravie v rytme slnka.",
   "lang": "sk",
   "start_url": "./",
   "scope": "./",
