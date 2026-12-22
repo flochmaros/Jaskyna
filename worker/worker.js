@@ -239,8 +239,9 @@ const tick = async env => {
 };
 
 // ---------- Garmin ----------
+// dych = priemerne nocne dychanie v desatinach dychu za minutu, hlboky/lahky/rem/bdenie = fazy spanku v minutach
 // denne sucty z hodiniek, posiela ich domaci ThinkPad; chybajuce pole = nenamerane, nikdy nie nula
-const GMAX = { spanok: 1440, kroky: 2e5, tep: 250, stres: 100, bbMax: 100, bbMin: 100 };
+const GMAX = { spanok: 1440, kroky: 2e5, tep: 250, stres: 100, bbMax: 100, bbMin: 100, hlboky: 1440, lahky: 1440, rem: 1440, bdenie: 1440, dych: 600 };
 const cleanDay = q => {
   const r = {};
   if (!q || typeof q !== 'object') return r;
