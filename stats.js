@@ -65,24 +65,63 @@
       out.set(k,o)});
     return out;
   }
-  /* vlastný zvyk: medián predošlých 28 dní pred dňom d (bez neho), aspoň 7 nameraných dní, inak 0 */
-  function habit(gar,f,d){
+  /* Pravidlá pre každý údaj, rovnaké pre karty, grafy aj upozornenie. w = o koľko sa smie líšiť od zvyku, kým je ešte bežný;
+     g = 1 viac je lepšie, -1 menej je lepšie; zly (a z) = signál nábehu na chorobu, taký deň je červený; o = vyššie, nižšie, bežne.
+     Prahy zly, z a pod má rovnaké aj server a denná správa (worker), meň ich naraz. */
+  const PR={
+    spanok:{g:1,w:45,zly:90,o:['dlhší','kratší','bežný']},
+    tep:{g:-1,w:4,zly:4,z:2,pod:1.5,o:['vyšší','nižší','bežný']},
+    stres:{g:-1,w:10,zly:10,z:1.5,pod:4,o:['vyšší','nižší','bežný']},
+    bbMax:{g:1,w:15,zly:20,o:['vyššia','nižšia','bežná']},
+    kroky:{g:1,w:h=>Math.max(500,h*.35),o:['viac','menej','bežne']}};
+  const med=v=>{const a=[...v].sort((x,y)=>x-y),h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
+  /* vlastný zvyk: medián predošlých 28 dní pred dňom d (bez neho), aspoň 7 nameraných dní, inak null.
+     raw = presný medián, h = zaokrúhlený na ukázanie, w = polovica bežného pásma, mad = bežné kolísanie */
+  function pasmo(gar,f,d){
     const v=[];for(let i=1;i<=28;i++){const g=gar.get(add(d,-i));if(g&&g[f])v.push(g[f])}
-    if(v.length<7)return 0;v.sort((a,b)=>a-b);const h=v.length>>1;
-    return Math.round(v.length%2?v[h]:(v[h-1]+v[h])/2);
+    if(v.length<7)return null;const raw=med(v),w=PR[f].w;
+    return {raw,h:Math.round(raw),w:typeof w==='function'?w(raw):w,mad:med(v.map(x=>Math.abs(x-raw)))*1.4826};
   }
+  /* signál nábehu na chorobu */
+  function signal(f,v,p){const q=PR[f];if(!v||!p||!q.zly)return false;const x=q.g*(p.raw-v);
+    return x>=q.zly&&(!q.z||x/Math.max(p.mad,q.pod)>=q.z)}
+  /* stav údaja: k = '' bežné, ok lepšie, warn pozor, bad mimo normy; w slovom; d rozdiel. live = dnešok, ktorý ešte beží:
+     malo by byť jasné, že nízke číslo len ešte nenarástlo. noc = dnešný spánok je známy, vtedy je maximum Body Battery už dnešné. */
+  function stav(f,v,p,live,noc){
+    if(!v||!p)return {k:'',w:'',d:0};
+    const q=PR[f],d=v-p.h,run=live&&(f==='kroky'||f==='stres'||(f==='bbMax'&&!noc)),x=d*q.g;
+    if(Math.abs(d)<p.w)return {k:'',w:(run?'zatiaľ ':'')+q.o[2],d};
+    const w=q.o[d>0?0:1];
+    if(x>0)return run&&f==='stres'?{k:'',w:'zatiaľ '+w,d}:{k:'ok',w:w+' než zvyčajne',d};
+    if(f==='kroky'||(run&&f==='bbMax'))return {k:'',w:run?'zatiaľ '+w:w+' než zvyčajne',d};
+    return {k:signal(f,v,p)?'bad':'warn',w:w+' než zvyčajne',d};
+  }
+  /* ako sa cítil podľa denníka: 1 v poriadku, 2 niečo naňho lezie, 3 chorý */
+  const ZS=['v poriadku','niečo na teba liezlo','chorý'];
+  const PZ={hrdlo:'hrdlo',nadcha:'nádcha',kasel:'kašeľ',teplota:'teplota',hlava:'hlava',brucho:'brucho',unava:'únava',boli:'bolí ma telo'};
+  const pocit=e=>e&&[1,2,3].includes(e.zs)?e.zs:0;
+  const priznaky=e=>pocit(e)>1&&Array.isArray(e.pr)?e.pr.filter(k=>Object.hasOwn(PZ,k)).map(k=>PZ[k]):[];
+  function pocity(S){const m=new Map();objs(S&&S.journal).forEach(e=>{if(pocit(e)&&RE.test(e.d))m.set(e.d,e)});return m}
+  const fZdr=r=>['Zdravie',r.zs?ZS[r.zs-1]+(r.pr&&r.pr.length?' ('+r.pr.join(', ')+')':''):'','nezapísané'];
+  /* značky stavu: farba nikdy nie je sama */
+  const IKO={ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',warn:'<path d="M12 4.5L20.5 19H3.5zM12 10.5v3.7M12 16.6v.1"/>',bad:'<circle cx="12" cy="12" r="8.8"/><path d="M12 7.3v5.7M12 16.3v.1"/>',
+    pokoj:'<path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z"/>'};
+  const iko=k=>IKO[k]?`<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKO[k]}</svg>`:'';
   /* zvyk pre zobrazené obdobie: dnešok je nedokončený, preto sa končí najneskôr včerajškom */
   const until=m=>m.p.end<m.t?add(m.p.end,1):m.t;
+  /* bežné pásmo zobrazeného obdobia a stav jedného dňa v ňom */
+  const pasmoM=(m,f)=>{m.P=m.P||{};if(!(f in m.P))m.P[f]=pasmo(m.gar,f,until(m));return m.P[f]};
+  const stavM=(m,f)=>r=>r.g?stav(f,r.g[f],pasmoM(m,f),r.today,!!r.g.spanok):{k:'',w:''};
   const sum=(map,days)=>days.reduce((s,d)=>s+(map.get(d)?map.get(d).n:0),0);
 
   function model(mode,off,S,G){
     S={tasks:objs(S&&S.tasks),journal:objs(S&&S.journal),notes:objs(S&&S.notes)};
-    const len=mode==='w'?7:30,t=today(),map=safeDays(S),gar=garminDays(G),p=span(len,off,t);
+    const len=mode==='w'?7:30,t=today(),map=safeDays(S),gar=garminDays(G),p=span(len,off,t),pz=pocity(S);
     const cur=sum(map,p.days),before=sum(map,span(len,off-1,t).days);
     let jn=0,msum=0,mc=0;
     const rows=p.days.map(d=>{const v=map.get(d)||{n:0,j:false,mood:0};
       if(v.j)jn++;if(v.mood){msum+=v.mood;mc++}
-      return {d,n:v.n,j:v.j,mood:v.mood,g:gar.get(d)||null,today:d===t}});
+      return {d,n:v.n,j:v.j,mood:v.mood,g:gar.get(d)||null,zs:pocit(pz.get(d)),pr:priznaky(pz.get(d)),today:d===t}});
     let info={n:0,best:0};try{info=Seria.info(S)}catch(e){}
     // hodnotenia od Claude: týždeň patrí tam, kde je jeho nedeľa, mesiac tam, kde sa s obdobím prekrýva; inak posledné staršie
     let review=null,anyReview=false,old=null;
@@ -138,6 +177,9 @@
 .st .day dt{font-size:12.5px;color:var(--ash);line-height:1.35}
 .st .day dd{margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .st .day dd.no{color:var(--ash)}
+.st .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ash);margin-top:8px}
+.st .key span{display:inline-flex;align-items:center;gap:6px} .st .key i{width:10px;height:10px;border-radius:50%;flex:none} .st .key i.kp{width:16px;border-radius:3px;background:var(--ivory);opacity:.22} .st .key svg{width:13px;height:13px}
+.st .kw{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--c)} .st .kw .ik{width:14px;height:14px}
 .st .fresh{font-size:12.5px;color:var(--ash);margin-top:14px;line-height:1.45}
 .st .lnk{padding:10px 0;border-top:1px solid var(--hair);font-size:15px;line-height:1.45}
 .st .lnk:first-of-type{border-top:0;padding-top:0}
@@ -193,43 +235,53 @@
   const trMin=r=>r.g&&r.g.tr?r.g.tr.reduce((a,t)=>a+t.min,0):null;
   const trTxt=r=>r.g.tr.map(t=>sport(t.typ)+(t.min?' '+t.min+' min':'')+(t.km?', '+nf(t.km,1)+' km':'')).join('; ');
   const sleepOf=r=>r.g&&r.g.spanok||null;
-  function sleepLane(m){const h=habit(m.gar,'spanok',until(m));
-    return {t:'Spánok, noc pred daným dňom',k:'bars',h:64,v:sleepOf,min:480,lab:hc,ref:h?[h,hc(h)]:[480,'8 h'],none:'v tomto období nenameraný'}}
+  /* pruh s údajom z hodiniek: bežné dni tlmené, dni mimo bežného pásma farebné */
+  const lane=(m,f,o)=>({v:r=>r.g&&r.g[f]||null,none:'v tomto období nenamerané',...o,p:pasmoM(m,f),st:stavM(m,f)});
+  const sleepLane=m=>lane(m,'spanok',{t:'Spánok, noc pred daným dňom',k:'bars',h:64,v:sleepOf,min:480,lab:hc,none:'v tomto období nenameraný'});
   const trainLane=()=>({t:'Tréningy, minúty',k:'bars',h:44,v:trMin,min:30,lab:v=>v,zero:1,none:'v tomto období nenamerané'});
   /* hodnoty jedného dňa slovom: [názov, hodnota alebo '' keď nie je, čo napísať, keď nie je] */
-  const fSleep=r=>['Spánok',r.g&&r.g.spanok?hm(r.g.spanok):'','nenameraný'];
+  const fact=(m,f,n,no,s)=>r=>[n,r.g&&r.g[f]?s?s(r.g):nf(r.g[f]):'',no,stavM(m,f)(r)];
+  const fSleep=(m,r)=>fact(m,'spanok','Spánok','nenameraný',g=>hm(g.spanok))(r);
   const fTrain=r=>['Tréning',r.g&&r.g.tr&&r.g.tr.length?trTxt(r):'',r.g&&r.g.tr?'žiadny':'nenameraný'];
   function facts(m,r){
     const a=[['Nálada',r.mood?MOODS[r.mood-1]:'','nezapísaná'],['Splnené úlohy',r.n?String(r.n):'','žiadna']];
-    return m.gar.size?[fSleep(r),a[0],fTrain(r),a[1]]:a;
+    return [...(m.gar.size?[fSleep(m,r),a[0],fTrain(r),a[1]]:a),...(r.zs?[fZdr(r)]:[])];
   }
   /* deň po dni: pruhy pod sebou so spoločnou osou dní. Pruh = {t názov, h výška, k druh, v(r) hodnota alebo null = nenamerané, none text}
-     bars: od nuly, min = najmenší rozsah, ref = [hodnota, popis] prerušovanej čiary; dots: body, span = najmenší rozsah;
-     range: stĺpec od lo(r) po v(r) na stupnici 0 až 100; mood: nálada 1 až 5 */
+     bars: od nuly, min = najmenší rozsah; dots: body, span = najmenší rozsah;
+     range: stĺpec od lo(r) po v(r) na stupnici 0 až 100; mood: nálada 1 až 5.
+     p = bežné pásmo (svetlá plocha za grafom), st(r) = stav dňa: bežný je tlmený, odchýlka má farbu a šípku pri čísle.
+     Dni, keď si v denníku zapísal, že na teba niečo lezie alebo si chorý, majú šrafovaný celý stĺpec a hore značku. */
   function dayChart(m,W,s,lanes,factsOf){
     const mode=s.mode,n=m.rows.length,slot=(W-PADL-2)/n,bw=Math.max(3,Math.min(mode==='w'?26:18,slot*.58)),up=mode==='w'?16:14;
-    const mid=i=>PADL+slot*i+slot/2,rad=mode==='w'?4.5:Math.max(2.5,Math.min(4,slot/3));let y=0,g='';
-    const val=(i,yy,t)=>{g+=`<text x="${mid(i)}" y="${yy}" text-anchor="middle" font-size="12" class="hot">${t}</text>`};
-    const ref=(yy,t)=>{g+=`<line x1="${PADL}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--ash)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><text x="${PADL-8}" y="${yy+4}" text-anchor="end" font-size="12">${t}</text>`};
-    const dots=(yOf,v)=>{let prev=null,seg='',pts='';
-      v.forEach((q,i)=>{if(!q)return;const cx=mid(i),cy=yOf(q);
-        if(prev&&prev.i===i-1)seg+=`<line x1="${prev.x}" y1="${prev.y}" x2="${cx}" y2="${cy}" stroke="var(--gold)" stroke-width="1" opacity=".4"/>`;
-        pts+=`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="var(--gold)"/>`;prev={i,x:cx,y:cy}});g+=seg+pts};
+    const mid=i=>PADL+slot*i+slot/2,rad=mode==='w'?4.5:Math.max(2.5,Math.min(4,slot/3));let y=0,g='';const seen=new Set();
+    const sick=m.rows.some(r=>r.zs>1);if(sick)y=20;
+    /* farba dňa: bez pásma akcent, bežný deň tlmený, odchýlka farba stavu */
+    const kOf=(l,i)=>{const k=l.st?l.st(m.rows[i]).k:'';if(k)seen.add(k);return k};
+    const ink=(l,k)=>k?`fill="var(--${k})"`:l.st?'fill="var(--ash)" opacity=".5"':'fill="var(--gold)"';
+    const val=(i,yy,t,k,up)=>{g+=`<text x="${mid(i)}" y="${yy}" text-anchor="middle" font-size="${k?13:12}" class="hot"${k?` style="fill:var(--${k});font-weight:500"`:''}>${k?(up?'↑':'↓'):''}${t}</text>`};
+    const lab=(l,i,yy,v,k)=>val(i,yy,l.lab(v),k,l.p&&v>l.p.h);
+    const band=(l,Y)=>{if(!l.p)return;const a=Y(l.p.h+l.p.w),b=Y(l.p.h-l.p.w);seen.add('p');
+      g+=`<rect x="${PADL}" y="${a}" width="${W-PADL}" height="${Math.max(3,b-a)}" rx="3" fill="var(--ivory)" opacity=".13"/><text x="${PADL-8}" y="${Y(l.p.h)+4}" text-anchor="end" font-size="12">${l.lab(l.p.h)}</text>`};
+    const dots=(l,yOf,v)=>{let prev=null,seg='',pts='';const c=l.st?'ash':'gold';
+      v.forEach((q,i)=>{if(!q)return;const cx=mid(i),cy=yOf(q),k=kOf(l,i);
+        if(prev&&prev.i===i-1)seg+=`<line x1="${prev.x}" y1="${prev.y}" x2="${cx}" y2="${cy}" stroke="var(--${c})" stroke-width="1" opacity=".4"/>`;
+        pts+=`<circle cx="${cx}" cy="${cy}" r="${k?rad*1.45:rad}" ${ink(l,k)}/>`;prev={i,x:cx,y:cy}});g+=seg+pts};
     const draw={
-      bars(l,v,top,base){const big=Math.max(...v.map(x=>x||0)),max=Math.max(l.min,big,l.ref?l.ref[0]:0),best=v.indexOf(big),Y=q=>base-(base-top)*q/max;
-        if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
+      bars(l,v,top,base){const big=Math.max(...v.map(x=>x||0)),max=Math.max(l.min,big,l.p?l.p.h+l.p.w:0),best=v.indexOf(big),Y=q=>base-(base-top)*q/max;
+        band(l,Y);
         m.rows.forEach((r,i)=>{const x=mid(i)-bw/2;
           if(v[i]===0)g+=`<rect x="${x}" y="${base-2}" width="${bw}" height="2" rx="1" fill="var(--gold)" opacity=".28"/>`; // nula má slabú čiarku, nenamerané nič
-          else if(v[i]){const h=Math.max(3,base-Y(v[i]));g+=`<path d="${barPath(x,base-h,bw,h,4)}" fill="var(--gold)"/>`;
-            if(mode==='w'||(!l.ref&&i===best))val(i,base-h-5,l.lab(v[i]))}})},
-      dots(l,v,top,base){const a=v.filter(Boolean).concat(l.ref?[l.ref[0]]:[]),lo=Math.min(...a),hi=Math.max(...a),span=Math.max(l.span,hi-lo),mn=(lo+hi-span)/2,Y=q=>base-9-(base-9-top)*(q-mn)/span;
-        if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
-        dots(Y,v);if(mode==='w')v.forEach((q,i)=>{if(q)val(i,Y(q)-9,l.lab(q))})},
-      range(l,v,top,base){const Y=q=>base-(base-top)*Math.min(100,q)/100;if(l.ref)ref(Y(l.ref[0]),l.ref[1]);
-        m.rows.forEach((r,i)=>{if(!v[i])return;const a=Math.min(l.lo(r)||v[i],v[i]),h=Math.max(4,Y(a)-Y(v[i]));
-          g+=`<rect x="${mid(i)-bw/2}" y="${Y(v[i])}" width="${bw}" height="${h}" rx="${Math.min(4,bw/2,h/2)}" fill="var(--gold)"/>`;if(mode==='w')val(i,Y(v[i])-5,l.lab(v[i]))})},
+          else if(v[i]){const h=Math.max(3,base-Y(v[i])),k=kOf(l,i);g+=`<path d="${barPath(x,base-h,bw,h,4)}" ${ink(l,k)}/>`;
+            if(mode==='w'||(!l.p&&i===best))lab(l,i,base-h-5,v[i],k)}})},
+      dots(l,v,top,base){const a=v.filter(Boolean).concat(l.p?[l.p.h-l.p.w,l.p.h+l.p.w]:[]),lo=Math.min(...a),hi=Math.max(...a),span=Math.max(l.span,hi-lo),mn=(lo+hi-span)/2,Y=q=>base-9-(base-9-top)*(q-mn)/span;
+        band(l,Y);
+        dots(l,Y,v);if(mode==='w')v.forEach((q,i)=>{if(q)lab(l,i,Y(q)-10,q,kOf(l,i))})},
+      range(l,v,top,base){const Y=q=>base-(base-top)*Math.min(100,q)/100;band(l,Y);
+        m.rows.forEach((r,i)=>{if(!v[i])return;const a=Math.min(l.lo(r)||v[i],v[i]),h=Math.max(4,Y(a)-Y(v[i])),k=kOf(l,i);
+          g+=`<rect x="${mid(i)-bw/2}" y="${Y(v[i])}" width="${bw}" height="${h}" rx="${Math.min(4,bw/2,h/2)}" ${ink(l,k)}/>`;if(mode==='w')lab(l,i,Y(v[i])-5,v[i],k)})},
       mood(l,v,top,base){const Y=q=>base-8-(base-8-top)*(q-1)/4;
-        g+=`<text x="${PADL-8}" y="${Y(5)+4}" text-anchor="end" font-size="12">skvelý</text><text x="${PADL-8}" y="${Y(1)+4}" text-anchor="end" font-size="12">zlý</text>`;dots(Y,v)}
+        g+=`<text x="${PADL-8}" y="${Y(5)+4}" text-anchor="end" font-size="12">skvelý</text><text x="${PADL-8}" y="${Y(1)+4}" text-anchor="end" font-size="12">zlý</text>`;dots(l,Y,v)}
     };
     lanes.forEach(l=>{
       g+=`<text x="0" y="${y+12}" font-size="12.5">${l.t}</text>`;const v=m.rows.map(l.v),has=v.some(q=>q!=null&&q!==0)||(l.zero&&v.some(q=>q===0)),
@@ -237,19 +289,29 @@
       g+=`<line x1="${PADL}" x2="${W}" y1="${base+.5}" y2="${base+.5}" stroke="var(--hair)" stroke-width="1"/>`;
       if(has)draw[l.k](l,v,top,base);else g+=`<text x="${PADL+(W-PADL)/2}" y="${(top+base)/2+4}" text-anchor="middle" font-size="13">${l.none}</text>`;
       y=base+14});
-    const H=y+8,sel=pick(m,s);
-    const hits=m.rows.map((r,i)=>`<button type="button" class="hit${r.d===sel?' on':''}" style="left:${PADL+slot*i}px;width:${slot}px;height:${H-12}px" data-d="${r.d}" aria-label="${esc(long(r.d)+': '+factsOf(r).map(f=>f[0]+' '+(f[1]||f[2])).join(', '))}"></button>`).join('');
-    const own=lanes.some(l=>l.ref&&l.ref[1]!=='8 h');
-    return `<div class="ch" style="height:${H+6}px"><svg viewBox="0 0 ${W} ${H+6}" width="${W}" height="${H+6}" aria-hidden="true">${g}${xlabels(m.rows,slot,mode,H)}</svg>${hits}</div>
-      <div class="day" aria-live="polite">${dayBox(m,sel,factsOf)}</div>
-      ${own?`<div class="fresh">Prerušovaná čiara ukazuje, ako to máš zvyčajne${s===st?', teda za posledné 4 týždne':''}.</div>`:''}`;
+    const H=y+8,sel=pick(m,s),hid='srafy-'+(s===st?'p':'z');let sk='';
+    if(sick)m.rows.forEach((r,i)=>{if(r.zs<2)return;seen.add('z'+r.zs);
+      sk+=`<rect x="${PADL+slot*i}" y="17" width="${slot}" height="${H-33}" fill="url(#${hid})" opacity="${r.zs>2?.42:.22}"/>${znak(r.zs,mid(i),7,Math.min(5,slot*.33))}`});
+    if(sk)sk=`<defs><pattern id="${hid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="6" fill="var(--ivory)"/></pattern></defs>`+sk;
+    const hits=m.rows.map((r,i)=>`<button type="button" class="hit${r.d===sel?' on':''}" style="left:${PADL+slot*i}px;width:${slot}px;height:${H-12}px" data-d="${r.d}" aria-label="${esc(long(r.d)+': '+factsOf(r).map(f=>f[0]+' '+(f[1]||f[2])+(f[1]&&f[3]&&f[3].k?', '+f[3].w:'')).join(', '))}"></button>`).join('');
+    return `<div class="ch" style="height:${H+6}px"><svg viewBox="0 0 ${W} ${H+6}" width="${W}" height="${H+6}" aria-hidden="true">${sk}${g}${xlabels(m.rows,slot,mode,H)}</svg>${hits}</div>${key(seen)}
+      <div class="day" aria-live="polite">${dayBox(m,sel,factsOf)}</div>`;
+  }
+  /* značka dňa: krúžok = niečo liezlo, krížik = chorý */
+  const znak=(z,x,y,r=5)=>z>2?`<path d="M${x-r} ${y}h${2*r}M${x} ${y-r}v${2*r}" stroke="var(--ivory)" stroke-width="${r/2}" stroke-linecap="round"/>`:`<circle cx="${x}" cy="${y}" r="${r*.8}" fill="none" stroke="var(--ivory)" stroke-width="${r*.36}"/>`;
+  /* legenda ukáže iba to, čo v grafe naozaj je */
+  function key(seen){
+    const i=(k,h,t)=>seen.has(k)?`<span>${h}${t}</span>`:'',z=n=>`<svg viewBox="0 0 14 14" aria-hidden="true">${znak(n,7,7)}</svg>`;
+    const h=i('p','<i class="kp"></i>','tvoje bežné pásmo')+i('ok','<i style="background:var(--ok)"></i>','lepšie')+i('warn','<i style="background:var(--warn)"></i>','pozor')+
+      i('bad','<i style="background:var(--bad)"></i>','mimo normy')+i('z2',z(2),'niečo liezlo')+i('z3',z(3),'chorý');
+    return h?`<div class="key">${h}</div>`:'';
   }
   /* vybraný deň; inak m.def (deň, ktorý si zvolí stránka) alebo posledný deň obdobia */
   function pick(m,s){return m.rows.some(r=>r.d===s.sel)?s.sel:m.def||m.p.end}
   const arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`,LEFT='M15 5l-7 7 7 7',RIGHT='M9 5l7 7-7 7';
   function dayBox(m,d,factsOf){
     const r=m.rows.find(x=>x.d===d),i=m.rows.indexOf(r),f=factsOf(r),b=(a,p,t,off)=>`<button type="button" data-a="${a}" aria-label="${t}" ${off?'disabled':''}>${arrow(p)}</button>`;
-    return `<div class="t"><span>${esc(cap(long(r.d)))}${r.today?', dnes':''}</span><span class="nav">${b('dprev',LEFT,'Predošlý deň',!i)}${b('dnext',RIGHT,'Ďalší deň',i===m.rows.length-1)}</span></div><dl class="${f.length===4?'x4':''}">${f.map(f=>`<div><dt>${f[0]}</dt><dd class="${f[1]?'':'no'}">${esc(f[1]||f[2])}</dd></div>`).join('')}</dl>`;
+    return `<div class="t"><span>${esc(cap(long(r.d)))}${r.today?', dnes':''}</span><span class="nav">${b('dprev',LEFT,'Predošlý deň',!i)}${b('dnext',RIGHT,'Ďalší deň',i===m.rows.length-1)}</span></div><dl class="${f.length===4?'x4':''}">${f.map(f=>`<div><dt>${f[0]}</dt><dd class="${f[1]?'':'no'}">${esc(f[1]||f[2])}${f[1]&&f[3]&&f[3].k?`<span class="kw k-${f[3].k}">${iko(f[3].k)}${f[3].w}</span>`:''}</dd></div>`).join('')}</dl>${m.link?m.link(r):''}`;
   }
 
   /* spánok a zvyšok dňa: porovná dni po dlhšom a kratšom spánku za 90 dní. Je to súvislosť, nie príčina.
@@ -425,5 +487,5 @@
     }
   }
   root.Stats={render:(el,S,cb)=>mount(st,el,S,cb,paint),
-    u:{esc,txt,tight,objs,pl,nf,hm,hc,cap,dm,dow,add,long,sport,RE,today,span,garminDays,habit,until,widths,ensureCss,sleepLane,fSleep,fTrain,dayChart,trainLane,head,wire,mount}};
+    u:{esc,txt,tight,objs,pl,nf,hm,hc,cap,dm,dow,add,long,sport,RE,ZS,PZ,today,span,garminDays,pasmo,signal,stav,stavM,pocit,priznaky,pocity,iko,until,widths,ensureCss,lane,sleepLane,trainLane,fact,fSleep,fTrain,fZdr,dayChart,head,wire,mount}};
 })(typeof self!=='undefined'?self:globalThis);

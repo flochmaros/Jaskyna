@@ -1,6 +1,8 @@
 /* Zdravie: správa od Claude, dnešok, vývoj po dňoch a posledné tréningy. Údaje z hodiniek sú iba na čítanie.
-   Zdravie.render(el,S,{garmin:{at,dni},when(ts),on}) celá stránka; Zdravie.side(el,S,{…,open()}) stĺpec na počítači, vráti false, keď nemá čo ukázať;
-   Zdravie.dnes(S) dnešná správa (rd-RRRR-MM-DD) alebo undefined. Dátumy, čistenie údajov a grafy sú v stats.js (Stats.u). */
+   Zdravie.render(el,S,{garmin:{at,dni},when(ts),on,openDay(d),pocit(),ntf,openNtf()}) celá stránka; pocit() = HTML voľby, ako sa dnes cíti (index.html), ntf = upozornenia sa dajú zapnúť;
+   Zdravie.side(el,S,{…,open()}) stĺpec na počítači, vráti false, keď nemá čo ukázať; Zdravie.riadok(S,garmin) jeden farebný riadok do Úloh alebo null;
+   Zdravie.dnes(S) dnešná správa (rd-RRRR-MM-DD) alebo undefined; Zdravie.nabeh(gar,d,zapisy) nábeh na chorobu.
+   Dátumy, čistenie údajov, bežné pásmo, stavy a grafy sú v stats.js (Stats.u). */
 (function(root){
   const U=Stats.u,{esc,txt,nf,hm,add}=U;
   const VD=['v pondelok','v utorok','v stredu','vo štvrtok','v piatok','v sobotu','v nedeľu'];
@@ -22,24 +24,43 @@
     for(let i=0;i<=FRESH;i++){const d=add(t,-i),g=gar.get(d);if(has(g))return {d,g,live:!i}}
     return null;
   }
-  /* porovnanie s vlastným zvykom: rozdiel do eq sa berie ako rovnako. Priebežné číslo (kroky, stres, Body Battery dnes)
-     sa neporovnáva, iba sa k nemu napíše, koľko to býva (run); pri krokoch ani to nie (calm), nech text nenaháňa. */
-  const NUM=[
-    {f:'bbMax',n:'Body Battery',eq:3,a:'viac',b:'menej',run:1},
-    {f:'tep',n:'Pokojový tep',eq:1,a:'vyšší',b:'nižší',unit:'/min'},
-    {f:'stres',n:'Stres',eq:2,a:'vyšší',b:'nižší',run:1,pre:'zatiaľ'},
-    {f:'kroky',n:'Kroky',eq:h=>h*.05,a:'viac',b:'menej',run:1,pre:'zatiaľ',calm:1,fmt:d=>nf(Math.max(100,Math.round(d/100)*100))}];
-  const rozdiel=(v,h,eq,a,b,fmt)=>Math.abs(v-h)<=eq?'ako zvyčajne':`o ${fmt(Math.abs(v-h))} ${v>h?a:b} ako zvyčajne`;
-  function udaje(gar,x){
-    const zvyk=f=>U.habit(gar,f,x.d);
-    const s=x.g.spanok,hs=zvyk('spanok');
-    const o={sleep:s,usual:hs,cmp:s&&hs?rozdiel(s,hs,10,'viac','menej',hm):'',nums:NUM.map(q=>{
-      const v=x.g[q.f],h=zvyk(q.f),run=x.live&&q.run;
-      return {n:q.n,f:q.f,h,v:v?nf(v):'',unit:q.unit||'',
-        s:!v?(x.live?'zatiaľ nenamerané':'nenamerané'):run?[q.pre,h&&!q.calm?'zvyčajne '+h:''].filter(Boolean).join(', '):h?rozdiel(v,h,typeof q.eq==='function'?q.eq(h):q.eq,q.a,q.b,q.fmt||nf):''}})};
-    o.learn=(s&&!hs)||o.nums.some(n=>n.v&&!n.h);
-    o.ver=x.live?verdikt(x.g,hs,zvyk('tep'),zvyk('bbMax')):null;
-    return o;
+  /* ---------- nábeh na chorobu ----------
+     gar = Map z garminDays (alebo surové {dni}), d = deň RRRR-MM-DD, zapisy = denník. Prahy sú v stats.js (PR) a tie isté má server.
+     Signál dňa: tep aspoň o 4 vyšší a z aspoň 2; stres aspoň o 10 vyšší a z aspoň 1,5; najvyššia Body Battery aspoň o 20 nižšia; spánok aspoň o 90 min kratší.
+     Poplach dňa: tep a k nemu ďalší signál, alebo v denníku „Niečo na mňa lezie“ a aspoň jeden signál. Hlási sa, keď platí pre d alebo deň predtým.
+     Vráti {stav:'' | 'poplach' | 'mierny' (dnes sa cíti dobre) | 'chory', den, dovody:[{f,o}], dni koľko dní po sebe, rodic, zs}. */
+  const SIG=['tep','stres','bbMax','spanok'];
+  function nabeh(gar,d,zapisy){
+    const G=gar instanceof Map?gar:U.garminDays(gar&&gar.dni?gar:{dni:gar||{}}),J=U.pocity({journal:zapisy}),zs=x=>U.pocit(J.get(x));
+    const den=x=>{const g=G.get(x)||{},s=SIG.map(f=>({f,v:g[f],p:g[f]?U.pasmo(G,f,x):null})).filter(q=>U.signal(q.f,q.v,q.p)).map(q=>({f:q.f,o:Math.abs(q.v-q.p.h)}));
+      return {s,on:(s.length>1&&s[0].f==='tep')||(zs(x)===2&&s.length>0)}};
+    const z=zs(d),a=den(d),b=den(add(d,-1)),hit=a.on?d:b.on?add(d,-1):'';
+    let dni=0;if(hit)while(dni<14&&den(add(hit,-dni)).on)dni++;
+    const stav=z===3?'chory':!hit?'':z===1?'mierny':'poplach';
+    return {stav,den:hit,dovody:!hit?[]:hit===d?a.s:b.s,dni,rodic:z>1&&!!stav||dni>1,zs:z};
+  }
+  const DOV={tep:o=>`pokojový tep o ${o} vyšší`,stres:o=>`stres o ${o} vyšší`,bbMax:o=>`Body Battery o ${o} nižšia`,spanok:o=>`spánok o ${hm(o)} kratší`};
+  const dovody=n=>U.cap(n.dovody.map(q=>DOV[q.f](q.o)).join(', '));
+  const nab=(S,gar,t)=>nabeh(gar,t,S&&S.journal);
+
+  /* údaje jedného dňa: {f,n,v číslo,t text,p pásmo,s stav}. Priebežné čísla dneška (kroky, stres, Body Battery) rieši U.stav */
+  const NUM=[['bbMax','Body Battery'],['tep','Pokojový tep','/min'],['stres','Stres'],['kroky','Kroky']];
+  function udaje(gar,x,n){
+    const one=(f,nm,unit)=>{const v=x.g[f],p=U.pasmo(gar,f,x.d);return {f,n:nm,unit:unit||'',v,p,t:v?f==='spanok'?U.hc(v):nf(v):'',s:U.stav(f,v,p,x.live,!!x.g.spanok)}};
+    const sp=one('spanok','Spánok'),all=[sp,...NUM.map(q=>one(...q))];
+    if(sp.v&&sp.v<420&&sp.p&&sp.s.k!=='bad')sp.s={k:'warn',d:sp.s.d,w:(sp.s.k?sp.s.w+', ':'')+'pod 7 hodín'}; // to isté hovorí verdikt
+    const o={sp,nums:all.slice(1),learn:all.some(q=>q.v&&!q.p),usual:all.some(q=>q.p)};
+    /* najvýraznejšia odchýlka ide prvá: najprv červené, potom o koľko násobkov pásma je mimo */
+    const sev=q=>(q.s.k==='bad'?100:q.s.k==='warn'?0:NaN)+Math.abs(q.s.d)/(q.p?q.p.w:1);
+    o.dev=all.filter(q=>q.s.k==='bad'||q.s.k==='warn').sort((a,b)=>sev(b)-sev(a));
+    const h=f=>{const q=all.find(q=>q.f===f);return q.p?q.p.h:0};
+    let v=x.live?verdikt(x.g,h('spanok'),h('tep'),h('bbMax')):null;
+    if(v&&n){const st=all.find(q=>q.f==='stres').s;
+      if(n.stav==='chory'||(n.stav&&n.den===x.d))v=null; // dôvody už hovorí pás nad tým
+      else if(v.k==='ok'&&n.stav)v={k:'',t:'Dnes sú čísla bližšie k bežným',why:v.why};
+      else if(v.k==='ok'&&(st.k==='bad'||st.k==='warn'))v={k:'warn',t:'Dnes máš vyšší stres',why:v.why};
+      else if(v.k==='ok'&&n.zs===2)v={k:'',t:'Hodinky nehlásia nič zvláštne',why:v.why}}
+    o.ver=v;return o;
   }
   /* jedna veta o tom, ako na tom dnes je. Každý meraný signál so zvykom je -1 (únava), 0 (bežné) alebo 1 (lepšie než zvyk):
        spánok aspoň o 45 min kratší než zvyk alebo pod 7 h; tep aspoň o 4 vyšší; najvyššia Body Battery aspoň o 15 nižšia.
@@ -52,91 +73,156 @@
     if(g.bbMax&&hb&&g.spanok){const d=g.bbMax-hb,k=sig(d,-15,15);a.push({k,t:Math.abs(d)>3?`Body Battery máš o ${Math.abs(d)} ${d>0?'vyššiu':'nižšiu'}`:'Body Battery máš bežnú'})}
     if(a.length<2)return null;
     const bad=a.filter(x=>x.k<0),good=a.filter(x=>x.k>0),why=[...bad,...good,...a.filter(x=>!x.k)].slice(0,2);
-    return {t:bad.length>1?'Unavený, dopraj si ľahší deň':bad.length?'Trochu unavený':good.length?'Oddýchnutý':'Bežný deň',why:U.cap(why.map(x=>x.t).join(', '))+'.'};
+    return {k:bad.length>1?'bad':bad.length?'warn':'ok',t:bad.length>1?'Unavený, dopraj si ľahší deň':bad.length?'Trochu unavený':good.length?'Oddýchnutý':'Bežný deň',why:U.cap(why.map(x=>x.t).join(', '))+'.'};
   }
 
-  /* kruh spánku: plný kruh = 8 hodín, rovnako ako vo widgete na ploche */
-  function dial(min,cls){
-    const c=66,r=60,C=2*Math.PI*r,a=Math.min(1,(min||0)/480);
+  /* kruh spánku: plný kruh = 8 hodín, rovnako ako vo widgete na ploche; farba podľa stavu, bežný je tlmený */
+  function dial(min,k,cls){
+    const c=66,r=58,C=2*Math.PI*r,a=Math.min(1,(min||0)/480);
     return `<svg class="zd-dial ${cls||''}" viewBox="0 0 132 132" role="img" aria-label="${min?'Spánok '+hm(min)+' z 8 hodín':'Spánok nenameraný'}">
-      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--track)" stroke-width="4"/>
-      ${min?`<circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C*a).toFixed(1)} ${a<1?(C+4).toFixed(1):0}" transform="rotate(-90 ${c} ${c})"/>`:''}
-      <text x="${c}" y="${c+7}" text-anchor="middle" font-size="30" font-weight="300" style="fill:var(${min?'--ivory':'--ash'})">${min?U.hc(min):'–'}</text>
-      <text x="${c}" y="${c+27}" text-anchor="middle" font-size="12.5" style="fill:var(--ash)">z 8 hodín</text></svg>`;
+      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--track)" stroke-width="9"/>
+      ${min?`<circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--${k||'ash'})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*a).toFixed(1)} ${a<1?(C+9).toFixed(1):0}" transform="rotate(-90 ${c} ${c})"/>`:''}
+      <text x="${c}" y="${c+9}" text-anchor="middle" font-size="36" font-weight="300" style="fill:var(--${min?k||'ivory':'ash'})">${min?U.hc(min):'–'}</text>
+      <text x="${c}" y="${c+28}" text-anchor="middle" font-size="12.5" style="fill:var(--ash)">z 8 hodín</text></svg>`;
   }
+  /* stupnica: bežné pásmo a na nej dnešná poloha. Stred je zvyk, okraje sa roztiahnu, keď je hodnota ďalej. */
+  function stupnica(q){
+    if(!q.v||!q.p)return '';
+    const {h,w}=q.p,half=Math.max(w*2.6,Math.abs(q.v-h)*1.12),lo=Math.max(0,h-half),hi=Math.min(q.f==='bbMax'?100:1e9,h+half),X=v=>((Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100).toFixed(1);
+    const a=X(h-w),b=X(h+w);
+    return `<div class="sc" aria-hidden="true"><i style="left:${a}%;width:${(b-a).toFixed(1)}%"></i><b style="left:${X(q.v)}%"></b></div>`;
+  }
+  /* hranice pásma slovom; pri celých číslach je krajná hodnota ešte bežná */
+  function hranice(q,live){
+    if(!q.v||!q.p)return '';const {h,w}=q.p,f=q.f==='spanok'?v=>U.hc(Math.round(v/5)*5):q.f==='kroky'?v=>nf(Math.round(v/100)*100):v=>nf(Math.round(v)),e=q.f==='spanok'||q.f==='kroky'?0:1;
+    return `bežne ${f(h-w+e)} až ${f(Math.min(q.f==='bbMax'?100:1e9,h+w-e))}${q.f==='kroky'&&live?' za deň':''}`;
+  }
+  const slovo=(q,x)=>q.v?q.s.w?`<div class="ms">${U.iko(q.s.k)}<span>${q.s.w}</span></div>`:'':`<div class="ms">${x.live?'zatiaľ nenamerané':'nenamerané'}</div>`;
 
+  /* Na Zdraví je akcent neutrálny: farba tu znamená iba stav (inak by sa v noci oranžová a pri nízkom slnku hnedá plietla s „pozor“). */
   const CSS=`
-.zd section.msg{border-top:0;padding-top:22px}
+.zd,.zs{--gold:var(--ivory)} .zd .ch{--gold:var(--ash)}
+.zd section.today{border-top:0;padding-top:20px}
 .zd .msg .cap,.zs .cap{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ash);margin-bottom:8px}
-.zd .msg .cap::before,.zs .cap::before{content:"";width:5px;height:5px;background:var(--gold);transform:rotate(45deg);flex:none}
-.zd .ver{margin:-4px 0 22px}
-.zd .ver b{display:block;font-size:24px;font-weight:300;line-height:1.25;letter-spacing:.2px}
-.zd .ver span{display:block;font-size:15px;color:var(--ash);line-height:1.45;margin-top:4px}
+.zd .msg .cap::before,.zs .cap::before{content:"";width:5px;height:5px;background:var(--ash);transform:rotate(45deg);flex:none}
 .zd h3 small{font-size:14px;font-weight:400;color:var(--ash);margin-left:6px}
+.ver{display:flex;align-items:center;gap:14px}
+.zd .ver{margin:0 0 20px}
+.ver .vi{flex:none;width:52px;height:52px;border-radius:50%;background:var(--c,var(--ash));color:var(--onacc);display:grid;place-items:center}
+.ver .vi .ik{width:30px;height:30px;stroke-width:2.1}
+.ver b{display:block;font-size:28px;font-weight:400;line-height:1.15;letter-spacing:.1px;color:var(--c,var(--ivory))}
+.ver .y{display:block;font-size:15px;line-height:1.4;margin-top:4px;color:var(--ivory)}
 .zd .msg .big{font-size:21px;font-weight:400;line-height:1.3;letter-spacing:.2px;margin-bottom:8px;overflow-wrap:anywhere}
-.zd .top{display:flex;align-items:center;gap:20px;margin-bottom:20px}
+.zd .now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mt{position:relative;padding:12px 0 14px;min-width:0;border-top:1px solid var(--hair);isolation:isolate}
+.mt.wide,.mt.last{grid-column:1/-1}
+.mt .mk{font-size:14px;color:var(--ash);line-height:18px}
+.mt .mv{font-size:38px;font-weight:300;line-height:1.15;white-space:nowrap;color:var(--c,var(--ivory))}
+.mt .mv.no{color:var(--ash)} .mt .mv small{font-size:15px;font-weight:400;color:var(--ash);margin-left:4px}
+.mt .ms{display:flex;align-items:flex-start;gap:6px;font-size:14px;line-height:18px;color:var(--ash);min-height:18px}
+.mt .ms .ik{width:18px;height:18px;flex:none;margin:0} .mt.k-ok .ms{color:var(--c)}
+.mt .mb{font-size:12.5px;line-height:16px;color:var(--ash);margin-top:7px}
+.sc{position:relative;height:16px;margin-top:9px}
+.sc::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;border-radius:1px;background:var(--ash);opacity:.4}
+.sc i{position:absolute;top:4px;height:8px;border-radius:4px;background:var(--ash);opacity:.65}
+.sc b{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--c,var(--ivory));border:3px solid var(--black)}
+/* odchýlka: podfarbená plocha, veľké číslo a plný štítok so slovom */
+.mt.k-warn,.mt.k-bad{border-top:0;border-radius:14px;padding:13px 14px 14px;background:var(--dial)}
+.mt.k-warn::before,.mt.k-bad::before{content:"";position:absolute;inset:0;border-radius:14px;background:var(--c);opacity:.13;z-index:-1}
+.mt:is(.k-warn,.k-bad) .mk{color:var(--ivory)}
+.mt:is(.k-warn,.k-bad) .ms{display:inline-flex;background:var(--c);color:var(--onacc);border-radius:14px;padding:4px 11px 4px 7px;margin-top:3px;font-weight:500}
+.mt:is(.k-warn,.k-bad) .sc{margin-top:12px} .mt:is(.k-warn,.k-bad) .sc b{width:20px;height:20px;top:-2px;margin-left:-10px;border-color:var(--dial)}
+.mt:is(.k-warn,.k-bad) .mb{color:var(--ivory)}
+.mt.max .mk{font-size:17px;line-height:22px} .mt.max .mv{font-size:76px;line-height:.98;font-weight:300;letter-spacing:-1px;margin-bottom:6px} .mt.max .mv small{font-size:20px;letter-spacing:0;color:var(--ivory)}
+.mt.max .ms{font-size:16px;line-height:20px;padding:6px 14px 6px 9px;border-radius:16px} .mt.max .ms .ik{width:20px;height:20px}
+.mt.sp{display:flex;align-items:center;gap:20px} .mt.sp .t{flex:1;min-width:0} .mt.sp .mk{font-size:15px;margin-bottom:4px} .mt.sp .ms{font-size:15px}
 .zd-dial{flex:0 0 132px;width:132px;height:132px;display:block;overflow:visible}
 .zd-dial text{font-family:inherit}
-.zd .top .k{font-size:13px;color:var(--ash);margin-bottom:3px}
-.zd .top .c{font-size:18px;font-weight:300;line-height:1.35}
-.zd .top .c+.u{margin-top:6px}
-.zd .top .u{font-size:14px;color:var(--ash);line-height:1.45}
 .zd .su{font-size:15px;line-height:1.45;margin-bottom:14px}
 .zd .tr{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--hair)}
 .zd .tr b{display:block;font-weight:400;font-size:16px}
 .zd .tr span{font-size:13px;color:var(--ash);line-height:1.4}
 .zd .tr .q{font-size:14px;color:var(--ivory);white-space:nowrap;text-align:right}
 .zd .none{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;padding:52px 20px 40px;max-width:360px;margin:0 auto}
+.st .zlink{display:block;margin-top:10px;font-size:14px;min-height:44px;color:var(--ivory);text-decoration:underline;text-decoration-color:var(--ash);text-underline-offset:4px}
+/* pás s upozornením: plná farba a na nej tmavý (cez deň svetlý) text */
+.nb{border-radius:16px;padding:18px 18px 16px;margin-top:18px;background:var(--dial);color:var(--ivory)}
+.nb.plny{background:var(--warn);color:var(--onacc);--ivory:var(--onacc);--ash:var(--onacc);--hair:var(--onacc)}
+.nb.mierny{box-shadow:inset 0 0 0 2px var(--warn)} .nb.mierny .h .ik{color:var(--warn)} .nb.pokoj{box-shadow:inset 0 0 0 1.5px var(--ash)}
+.nb .h{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:400;line-height:1.15;letter-spacing:.1px} .nb .h .ik{flex:none;width:38px;height:38px;stroke-width:1.8}
+.nb .d{font-size:19px;font-weight:500;line-height:1.3;margin-top:12px}
+.nb p{font-size:15.5px;line-height:1.45;margin-top:8px} .nb p b{font-weight:500}
+.nb .q{font-size:14px;margin:14px 0 8px;font-weight:500}
+.nb .hs{padding:0} .nb .hb{gap:6px} .app .nb .hb button{padding:0 9px;font-size:13.5px} .app .nb.plny .hs button.on{background:var(--onacc);color:var(--warn);border-color:var(--onacc)}
+.st .nb .nt{display:block;min-height:44px;margin-top:8px;font-size:14px;line-height:1.35;text-align:left;text-decoration:underline;text-underline-offset:3px}
+/* karty sa riadia šírkou svojho stĺpca, nie stránky */
+.zd section.today{container-type:inline-size;container-name:td}
+@container td (min-width:680px){
+  .zd .now{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 18px}
+  .mt{grid-column:span 3} .mt.wide{grid-column:span 6} .mt.sp.solo{grid-row:span 2}
+  .now.dv .mt:not(.wide){grid-column:span 4}
+  .mt.sp{gap:26px} .zd .now .zd-dial{flex-basis:148px;width:148px;height:148px}
+}
 @container st (min-width:640px){
-  .zd .now{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:48px;align-items:center}
-  .zd .now .top{margin:0} .zd .now .fresh{grid-column:1/-1}
-  .zd .now .top .t{max-width:190px}
+  .ver b{font-size:32px}
+  .nb{padding:22px 26px 20px} .nb .g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 36px} .nb .q{margin-top:2px}
 }
-@container st (min-width:860px){
-  .zd section.msg,.zd section.today{border-top:0;padding-top:0}
-  .zd .now .top{gap:26px} .zd .now .zd-dial{flex-basis:168px;width:168px;height:168px}
-}
-@container st (min-width:860px) and (max-width:1080px){.zd .now{grid-template-columns:1fr;row-gap:22px}}
+@container st (min-width:860px){.zd section.msg{border-top:0} .zd section.msg,.zd section.today{padding-top:4px} .nb{margin:0 0 24px}}
+.zs .ver{width:100%;text-align:left;min-height:52px;margin:10px 0 14px} .zs .ver b{font-size:22px} .zs .ver .vi{width:42px;height:42px} .zs .ver .vi .ik{width:24px;height:24px}
+.zs .nbs{display:block;width:100%;text-align:left;border-radius:14px;padding:14px 16px;margin:8px 0 16px;background:var(--warn);color:var(--onacc)}
+.zs .nbs .h{display:flex;gap:10px;align-items:center;font-size:19px;line-height:1.2} .zs .nbs .h .ik{width:28px;height:28px;flex:none} .zs .nbs .y{display:block;font-size:15px;font-weight:500;line-height:1.35;margin-top:7px}
+.zs .nbs.mierny,.zs .nbs.pokoj{background:none;color:var(--ivory);box-shadow:inset 0 0 0 1.5px var(--warn)} .zs .nbs.pokoj{box-shadow:inset 0 0 0 1.5px var(--ash)} .zs .nbs.mierny .ik{color:var(--warn)}
 .zs .big{font-size:17px;line-height:1.35;margin-bottom:4px;overflow-wrap:anywhere}
 .zs .tx2{font-size:15px;line-height:1.5;color:var(--ash);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-.zs .bd2{display:block;width:100%;text-align:left;padding:20px 0 0;margin-bottom:22px}
-.zs .bd2:hover .big{color:var(--gold)}
-.zs .rw{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--hair)}
-.zs .rw span{font-size:15px} .zs .rw small{display:block;font-size:13px;color:var(--ash);line-height:1.4}
-.zs .rw em{font-style:normal;font-size:19px;font-weight:300;white-space:nowrap}
-.zs .fr{font-size:12.5px;color:var(--ash);padding:20px 0 8px}
+.zs .bd2{display:block;width:100%;text-align:left;padding:8px 0 0;margin-bottom:20px}
+.zs .rw{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--hair)}
+.zs .rw>span{font-size:15px} .zs .rw small{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--c,var(--ash));line-height:1.4} .zs .rw small .ik{width:15px;height:15px}
+.zs .rw em{font-style:normal;font-size:24px;font-weight:300;white-space:nowrap;color:var(--c,var(--ivory))} .zs .rw em i{font-style:normal;font-size:13px;color:var(--ash)}
+.zs .fr{font-size:12.5px;color:var(--ash);padding:12px 0 8px}
 .zs .nic{font-size:15px;color:var(--ash);line-height:1.5;border-top:1px solid var(--hair);padding-top:12px}
+@media(hover:hover){.zs .bd2:hover .big,.st .zlink:hover{text-decoration:underline}}
 @media(prefers-reduced-motion:no-preference){.zd-dial.in .arc{animation:zdarc .9s cubic-bezier(.2,.8,.2,1)}@keyframes zdarc{from{stroke-dasharray:0 400}}}
 `;
   function css(){U.ensureCss();if(document.getElementById('zd-css'))return;const s=document.createElement('style');s.id='zd-css';s.textContent=CSS;document.head.appendChild(s)}
 
   /* ---------- časti stránky ---------- */
   const nadpis=(x,t)=>x.live?`Dnes <small>${U.long(t)}</small>`:'Naposledy '+kedy(x.d,t);
-  const POZN='Porovnanie so zvykom pribudne po 7 dňoch s hodinkami.',ZVYK='„Zvyčajne“ znamená za posledné 4 týždne.';
+  const POZN='Porovnanie so zvykom pribudne po 7 dňoch s hodinkami.',ZVYK='„Bežne“ znamená u teba za posledné 4 týždne.';
   function msgHTML(s,t){
-    if(!s)return '<section class="msg"><div class="muted">Claude dnes ešte nič nenapísal.</div></section>';
-    return `<section class="msg"><div class="cap">Claude, ${kedy(s.d,t)}</div>${s.t?`<div class="big">${esc(s.t)}</div>`:''}${s.b?`<div class="rev">${esc(s.b)}</div>`:''}</section>`;
+    if(!s)return '<section class="msg" style="order:2"><div class="muted">Claude dnes ešte nič nenapísal.</div></section>';
+    return `<section class="msg" style="order:2"><div class="cap">Claude, ${kedy(s.d,t)}</div>${s.t?`<div class="big">${esc(s.t)}</div>`:''}${s.b?`<div class="rev">${esc(s.b)}</div>`:''}</section>`;
   }
   function todayHTML(m,anim){
     const x=m.x,at=m.at&&st.cb.when?`Hodinky naposledy ${esc(st.cb.when(m.at))}.`:'';
     if(!x)return `<section class="today"><h3>Dnes</h3><div class="muted">Posledné údaje z hodiniek sú z ${U.dm(m.last)}</div></section>`;
-    const o=udaje(m.gar,x);
-    return `<section class="today"><h3>${nadpis(x,m.t)}</h3>${o.ver?`<div class="ver"><b>${o.ver.t}</b><span>${esc(o.ver.why)}</span></div>`:''}<div class="now"><div class="top">${dial(o.sleep,anim?'in':'')}<div class="t"><div class="k">Spánok</div>
-        ${o.sleep?(o.cmp?`<div class="c">${U.cap(o.cmp)}</div>`:`<div class="c">Spal si ${hm(o.sleep)}</div>`)+(o.usual?`<div class="u">Zvyčajne ${hm(o.usual)}</div>`:'')
-          :`<div class="u">${x.live?'Dnešný spánok hodinky zatiaľ nemajú.':'Spánok hodinky nenamerali.'}</div>`}</div></div>
-      <div class="nums">${o.nums.map(n=>`<div class="num"><div class="k">${n.n}</div><div class="v ${n.v?'':'no'}">${n.v||'–'}${n.v&&n.unit?` <small>${n.unit}</small>`:''}</div><div class="s">${n.s}</div></div>`).join('')}</div>
-      <div class="fresh">${[o.usual||o.nums.some(n=>n.h)?ZVYK:'',o.learn?POZN:'',at].filter(Boolean).join(' ')}</div></div></section>`;
+    const o=udaje(m.gar,x,m.n),top=o.dev[0]; // najvýraznejšia odchýlka je prvá a najväčšia
+    const sp=q=>`<div class="mt sp wide ${q.s.k?'k-'+q.s.k:''} ${!top||top===q?'solo':''}">${dial(q.v,q.s.k,anim?'in':'')}<div class="t"><div class="mk">Spánok</div>
+        ${q.v?q.s.w?slovo(q,x):`<div class="ms">spal si ${hm(q.v)}</div>`:`<div class="ms">${x.live?'Dnešný spánok hodinky zatiaľ nemajú.':'Hodinky ho nenamerali.'}</div>`}${stupnica(q)}<div class="mb">${hranice(q)}</div></div></div>`;
+    const num=(q,c)=>`<div class="mt ${c||''} ${q.s.k?'k-'+q.s.k:''}"><div class="mk">${q.n}</div><div class="mv ${q.v?'':'no'}">${q.t||'–'}${q.v&&q.unit?`<small>${q.unit}</small>`:''}</div>${slovo(q,x)}${stupnica(q)}<div class="mb">${hranice(q,x.live)}</div></div>`;
+    const hero=top&&top!==o.sp?top:null,rest=o.nums.filter(q=>q!==hero).sort((a,b)=>(o.dev.includes(b)?1:0)-(o.dev.includes(a)?1:0));
+    return `<section class="today" style="order:1"><h3>${nadpis(x,m.t)}</h3>${o.ver?verHTML(o.ver):''}<div class="now ${hero?'dv':''}">${hero?num(hero,'wide max'):''}${sp(o.sp)}${rest.map((q,i)=>num(q,hero&&i===2?'last':'')).join('')}</div>
+      <div class="fresh">${[o.usual?ZVYK:'',o.learn?POZN:'',at].filter(Boolean).join(' ')}</div></section>`;
+  }
+  const verHTML=v=>`<div class="ver ${v.k?'k-'+v.k:''}">${v.k?`<span class="vi">${U.iko(v.k)}</span>`:''}<span><b>${v.t}</b><span class="y">${esc(v.why)}</span></span></div>`;
+  /* pás úplne hore: upozornenie, jeho miernejšia podoba alebo pokojný stav, keď je chorý. Nikdy nie diagnóza. */
+  function pas(n,t){
+    if(!n.stav)return '';
+    const ask=`<div><div class="q">Ako sa cítiš?</div>${st.cb.pocit?st.cb.pocit():''}</div>`,kedy=n.den&&n.den!==t?'Včera: ':'',why=n.dovody.length?`<div class="d">${kedy}${kedy?dovody(n).replace(/^./,c=>c==='B'?c:c.toLowerCase()):dovody(n)}</div>`:'';
+    const rod=n.rodic?'<p><b>Povedz o tom rodičom.</b></p>':'';
+    if(n.stav==='chory')return `<div class="nb pokoj" role="status"><div class="h">${U.iko('pokoj')}<span>Si chorý, oddychuj</span></div><div class="g"><div><p>Dnes netreba nič doháňať. Pi, spi a úlohy pokojne nechaj na potom.</p>${rod}</div>${ask}</div></div>`;
+    const m=n.stav==='mierny';
+    return `<div class="nb ${m?'mierny':'plny'}" role="status"><div class="h">${U.iko('warn')}<span>${m?'Cítiš sa dobre, len to sleduj':'Telo hlási niečo nezvyčajné'}</span></div><div class="g"><div>${why}
+      <p>Môže to byť nábeh na chorobu, ale aj ťažký tréning alebo krátka noc.</p><p>Pomôže ľahší deň, veľa vody a skorší spánok.</p>${rod}</div><div>${ask}${st.cb.ntf?'<button type="button" class="nt" data-a="ntf">Chceš to vedieť aj bez otvorenia? Zapni upozornenia</button>':''}</div></div></div>`;
   }
   /* výpis dňa má navyše stres a kroky, ktoré v grafe nie sú */
-  function fakty(r){const g=r.g||{},n=(f,no,s)=>[no[0],g[f]?s||nf(g[f]):'',no[1]];
-    return [U.fSleep(r),n('tep',['Pokojový tep','nenameraný'],g.tep+' /min'),n('stres',['Stres','nenameraný']),
-      n('bbMax',['Body Battery','nenameraná'],(g.bbMin?g.bbMin+' až ':'najviac ')+g.bbMax),n('kroky',['Kroky','nenamerané']),U.fTrain(r)]}
+  function fakty(r){const m=st.m,F=U.fact;
+    return [U.fSleep(m,r),F(m,'tep','Pokojový tep','nenameraný',g=>g.tep+' /min')(r),F(m,'stres','Stres','nenameraný')(r),
+      F(m,'bbMax','Body Battery','nenameraná',g=>(g.bbMin?g.bbMin+' až ':'najviac ')+g.bbMax)(r),F(m,'kroky','Kroky','nenamerané')(r),U.fTrain(r),U.fZdr(r)]}
   function trendHTML(m,W){
-    const get=f=>r=>r.g&&r.g[f]||null,ref=f=>{const h=U.habit(m.gar,f,U.until(m));return h?[h,nf(h)]:null},no='v tomto období nenamerané';
-    const any=m.rows.some(r=>r.g);
-    return `<section><h3>Vývoj</h3>${U.head(st,m.p)}<div style="height:14px"></div>${any?U.dayChart(m,W,st,[U.sleepLane(m),
-      {t:'Pokojový tep',k:'dots',h:52,v:get('tep'),span:10,lab:nf,ref:ref('tep'),none:no},
-      {t:'Body Battery, od najnižšej po najvyššiu',k:'range',h:56,v:get('bbMax'),lo:get('bbMin'),lab:nf,ref:ref('bbMax'),none:no},
+    const L=(f,o)=>U.lane(m,f,{lab:nf,...o}),any=m.rows.some(r=>r.g||r.zs);
+    return `<section style="order:3"><h3>Vývoj</h3>${U.head(st,m.p)}<div style="height:14px"></div>${any?U.dayChart(m,W,st,[U.sleepLane(m),
+      L('tep',{t:'Pokojový tep',k:'dots',h:56,span:14}),L('stres',{t:'Stres',k:'dots',h:56,span:34}),
+      L('bbMax',{t:'Body Battery, od najnižšej po najvyššiu',k:'range',h:60,lo:r=>r.g&&r.g.bbMin||null}),
       U.trainLane()],fakty):'<div class="muted">V tomto období hodinky nič nenamerali.</div>'}</section>`;
   }
   /* tréningy za posledných 7 dní a zvyčajný týždeň: 4 týždne pred tým, prepočítané na dni, z ktorých sú údaje (aspoň 14) */
@@ -149,7 +235,7 @@
   function trainHTML(m){
     const all=[];let known=false;m.gar.forEach((g,d)=>{if(d>m.t||!g.tr)return;known=true;g.tr.forEach(x=>all.push({d,...x}))});
     all.sort((a,b)=>a.d!==b.d?(a.d<b.d?1:-1):a.c.padStart(5,'0')<b.c.padStart(5,'0')?1:-1);
-    return `<section><h3>Posledné tréningy</h3>${sucet(m)}${all.length?all.slice(0,6).map(x=>`<div class="tr"><div><b>${U.cap(U.sport(x.typ))}</b><span>${x.d===m.t?'dnes':x.d===add(m.t,-1)?'včera':U.long(x.d)}${x.c?' o '+x.c:''}</span></div>
+    return `<section style="order:4"><h3>Posledné tréningy</h3>${sucet(m)}${all.length?all.slice(0,6).map(x=>`<div class="tr"><div><b>${U.cap(U.sport(x.typ))}</b><span>${x.d===m.t?'dnes':x.d===add(m.t,-1)?'včera':U.long(x.d)}${x.c?' o '+x.c:''}</span></div>
       <div class="q">${[x.min?hm(x.min):'',x.km?nf(x.km,1)+' km':''].filter(Boolean).join(', ')}</div></div>`).join('')
       :`<div class="muted">${known?'Keď si zapneš tréning na hodinkách, objaví sa tu.':'Tréningy hodinky zatiaľ neposlali.'}</div>`}</section>`;
   }
@@ -157,31 +243,42 @@
   function paint(){
     const el=st.el;if(!el||!el.isConnected)return;
     css();st.w=el.clientWidth;
-    const t=U.today(),gar=U.garminDays(st.cb.garmin),p=U.span(st.mode==='w'?7:30,st.off,t),s=sprava(st.S,t);
-    const m=st.m={t,gar,p,at:st.cb.garmin&&+st.cb.garmin.at||0,x:teraz(gar,t),rows:p.days.map(d=>({d,g:gar.get(d)||null,today:d===t}))};
+    const t=U.today(),gar=U.garminDays(st.cb.garmin),p=U.span(st.mode==='w'?7:30,st.off,t),s=sprava(st.S,t),pz=U.pocity(st.S);
+    const m=st.m={t,gar,p,at:st.cb.garmin&&+st.cb.garmin.at||0,x:teraz(gar,t),n:nab(st.S,gar,t),rows:p.days.map(d=>({d,g:gar.get(d)||null,zs:U.pocit(pz.get(d)),pr:U.priznaky(pz.get(d)),today:d===t})),
+      link:r=>`<button type="button" class="zlink" data-a="day" data-d="${r.d}">${r.zs?'Upraviť':'Doplniť'}, ako ${r.today?'sa cítiš':'si sa cítil'}</button>`};
     const mer=m.rows.filter(r=>r.g);m.def=mer.length?mer[mer.length-1].d:''; // bez výberu ukáž posledný deň s údajmi
     const last=[...gar.keys()].filter(d=>d<=t).sort().pop();m.last=last;
     const W=U.widths(el),anim=st.anim;st.anim=false;
-    if(!last){el.innerHTML=`<div class="st zd">${s?msgHTML(s,t):''}<div class="none">${dial(0)}<div class="muted">${st.cb.on?'Hodinky zatiaľ neposlali žiadne údaje.':'Údaje z hodiniek sa ukážu, keď v Nastaveniach zapneš synchronizáciu.'}</div></div></div>`;el.onclick=null;return}
-    /* na mobile ide správa prvá, na počítači je v pravom stĺpci */
-    el.innerHTML=`<div class="st zd"><div class="cols"><div class="col"><!-- -->${todayHTML(m,anim).replace('<section','<section style="order:1"')}${trendHTML(m,W).replace('<section','<section style="order:2"')}</div>
-      <div class="col">${msgHTML(s,t)}${trainHTML(m).replace('<section','<section style="order:3"')}</div></div></div>`;
-    U.wire(el,st,paint,fakty);
+    if(!last){el.innerHTML=`<div class="st zd">${pas(m.n,t)}${s?msgHTML(s,t):''}<div class="none">${dial(0)}<div class="muted">${st.cb.on?'Hodinky zatiaľ neposlali žiadne údaje.':'Údaje z hodiniek sa ukážu, keď v Nastaveniach zapneš synchronizáciu.'}</div></div></div>`;el.onclick=null;return}
+    /* na mobile idú najprv čísla, potom správa (poradie určuje order); na počítači je správa v pravom stĺpci */
+    el.innerHTML=`<div class="st zd">${pas(m.n,t)}<div class="cols"><div class="col">${todayHTML(m,anim)}${trendHTML(m,W)}</div>
+      <div class="col">${msgHTML(s,t)}${trainHTML(m)}</div></div></div>`;
+    U.wire(el,st,paint,fakty,(ev,a,b)=>{if(a==='day')st.cb.openDay(b.dataset.d);else if(a==='ntf')st.cb.openNtf()});
+  }
+
+  /* jeden farebný riadok do Úloh: upozornenie, alebo únava. Inak null, bežný deň nič nehlási. */
+  function riadok(S,G){
+    const t=U.today(),gar=U.garminDays(G),n=nab(S,gar,t);
+    if(n.stav==='poplach'||n.stav==='mierny')return {k:'warn',plny:n.stav==='poplach',t:n.stav==='mierny'?'Cítiš sa dobre, len to sleduj':'Telo hlási niečo nezvyčajné',s:(n.den===t?'':'Včera: ')+dovody(n)};
+    const x=teraz(gar,t),v=x&&udaje(gar,x,n).ver;
+    return v&&v.k==='bad'?{k:'bad',t:v.t,s:v.why}:null;
   }
 
   /* stĺpec na počítači pri Dnes */
   function side(el,S,cb){
-    const t=U.today(),s=sprava(S,t),gar=U.garminDays(cb.garmin),x=teraz(gar,t);
-    if(!s&&!x){el.innerHTML='';return false}
-    css();let h='<h2 class="colh">Zdravie<button data-z>Celé zdravie</button></h2><div class="zs">';
+    const t=U.today(),s=sprava(S,t),gar=U.garminDays(cb.garmin),x=teraz(gar,t),n=nab(S,gar,t);
+    if(!s&&!x&&!n.stav){el.innerHTML='';return false}
+    css();const o=x&&udaje(gar,x,n);let h='<h2 class="colh">Zdravie<button data-z>Celé zdravie</button></h2><div class="zs">';
+    if(n.stav)h+=`<button class="nbs ${n.stav==='chory'?'pokoj':n.stav}" data-z><span class="h">${U.iko(n.stav==='chory'?'pokoj':'warn')}<span>${n.stav==='chory'?'Si chorý, oddychuj':n.stav==='mierny'?'Cítiš sa dobre, len to sleduj':'Telo hlási niečo nezvyčajné'}</span></span>${n.stav!=='chory'?`<span class="y">${n.den===t?'':'Včera: '}${dovody(n)}</span>`:''}</button>`;
+    if(o&&o.ver)h+=verHTML(o.ver);
     if(s)h+=`<button class="bd2" data-z><span class="cap">Claude, ${kedy(s.d,t)}</span>${s.t?`<span class="big" style="display:block">${esc(s.t)}</span>`:''}${s.b?`<span class="tx2">${esc(U.tight(s.b))}</span>`:''}</button>`;
-    if(x){const o=udaje(gar,x);if(!s&&o.ver)h+=`<button class="bd2" data-z><span class="big" style="display:block">${o.ver.t}</span><span class="tx2">${esc(o.ver.why)}</span></button>`;
-      const row=(n,v,u,c)=>`<div class="rw"><span>${n}${c?`<small>${c}</small>`:''}</span><em>${v}${u?` <small style="display:inline">${u}</small>`:''}</em></div>`,
-        rows=(o.sleep?row('Spánok',hm(o.sleep),'',o.cmp):'')+['bbMax','tep'].map(f=>{const n=o.nums.find(n=>n.f===f);return n.v?row(n.n,n.v,n.unit,n.s):''}).join('');
-      h+=(x.live?'':`<div class="fr"${s?' style="padding-top:0"':''}>${nadpis(x,t)}</div>`)+`<div${s||!x.live?'':' style="margin-top:14px"'}>`+(rows||`<div class="nic">${x.live?'Dnešný spánok a tep hodinky zatiaľ nemajú.':'Spánok a tep hodinky nenamerali.'}</div>`)+'</div>'}
+    if(o){const row=q=>`<div class="rw ${q.s.k?'k-'+q.s.k:''}"><span>${q.n}${q.s.w?`<small>${U.iko(q.s.k)}${q.s.w}</small>`:''}</span><em>${q.t}${q.unit?` <i>${q.unit}</i>`:''}</em></div>`;
+      /* spánok, Body Battery a tep vždy, ostatné iba keď je mimo; odchýlky prvé */
+      const rows=[...o.dev,...[o.sp,...o.nums].filter(q=>!o.dev.includes(q)&&['spanok','bbMax','tep'].includes(q.f))].filter(q=>q.v).map(row).join('');
+      h+=(x.live?'':`<div class="fr">${nadpis(x,t)}</div>`)+(rows||`<div class="nic">${x.live?'Dnešný spánok a tep hodinky zatiaľ nemajú.':'Spánok a tep hodinky nenamerali.'}</div>`)}
     el.innerHTML=h+'</div>';
     el.onclick=e=>{if(e.target.closest('[data-z]'))cb.open()};
     return true;
   }
-  root.Zdravie={render:(el,S,cb)=>{U.mount(st,el,S,cb,paint)},side,dnes,anim(){st.anim=true}};
+  root.Zdravie={render:(el,S,cb)=>{U.mount(st,el,S,cb,paint)},side,dnes,nabeh,riadok,anim(){st.anim=true}};
 })(typeof self!=='undefined'?self:globalThis);
