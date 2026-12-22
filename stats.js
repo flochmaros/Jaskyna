@@ -56,7 +56,7 @@
     return out;
   }
   /* denné súčty z hodiniek; chýbajúce číslo = nenamerané, nikdy nie nula */
-  const GF=['spanok','kroky','tep','stres','bbMax','bbMin'];
+  const GF=['spanok','kroky','tep','stres','bbMax','bbMin','hlboky','lahky','rem','bdenie'];
   function garminDays(G){
     const out=new Map(),d=G&&G.dni;if(!d||typeof d!=='object')return out;
     Object.keys(d).forEach(k=>{const q=d[k];if(!RE.test(k)||!q||typeof q!=='object')return;

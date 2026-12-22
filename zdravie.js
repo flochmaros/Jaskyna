@@ -77,14 +77,20 @@
   }
 
   /* kruh spánku: plný kruh = 8 hodín, rovnako ako vo widgete na ploche; farba podľa stavu, bežný je tlmený */
-  function dial(min,k,cls){
-    const c=66,r=58,C=2*Math.PI*r,a=Math.min(1,(min||0)/480);
+  const FAZY=[['hlboky','Hlboký'],['rem','REM'],['lahky','Ľahký']];
+  /* fázy dávajú zmysel, len keď spolu pokrývajú celý spánok (staršie dni a niektoré noci ich nemajú) */
+  const fazy=g=>{const s=FAZY.reduce((a,[f])=>a+(g&&g[f]||0),0);return s&&Math.abs(s-g.spanok)<=5?FAZY.map(([f,n],i)=>({n,v:g[f]||0,p:(g[f]||0)/s,c:'--fz'+(i+1)})).filter(q=>q.v):null};
+  function dial(min,k,cls,F){
+    const c=66,r=58,C=2*Math.PI*r,a=Math.min(1,(min||0)/480),gap=F&&F.length>1?2.6:0;let od=0;
+    const oblik=F?F.map(q=>{const l=C*a*q.p,o=`<circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(${q.c})" stroke-width="10" stroke-dasharray="${Math.max(1,l-gap).toFixed(1)} ${(C+9).toFixed(1)}" transform="rotate(${(od/C*360-90).toFixed(1)} ${c} ${c})"/>`;od+=l;return o}).join('')
+      :min?`<circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--${k||'ash'})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*a).toFixed(1)} ${a<1?(C+9).toFixed(1):0}" transform="rotate(-90 ${c} ${c})"/>`:'';
     return `<svg class="zd-dial ${cls||''}" viewBox="0 0 132 132" role="img" aria-label="${min?'Spánok '+hm(min)+' z 8 hodín':'Spánok nenameraný'}">
       <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--track)" stroke-width="9"/>
-      ${min?`<circle class="arc" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--${k||'ash'})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*a).toFixed(1)} ${a<1?(C+9).toFixed(1):0}" transform="rotate(-90 ${c} ${c})"/>`:''}
+      ${oblik}
       <text x="${c}" y="${c+9}" text-anchor="middle" font-size="36" font-weight="300" style="fill:var(--${min?k||'ivory':'ash'})">${min?U.hc(min):'–'}</text>
       <text x="${c}" y="${c+28}" text-anchor="middle" font-size="12.5" style="fill:var(--ash)">z 8 hodín</text></svg>`;
   }
+  const fazyHTML=(F,g)=>F?`<div class="fz">${F.map(q=>`<span><i style="background:var(${q.c})"></i>${q.n}<b>${U.hc(q.v)}</b></span>`).join('')}${g.bdenie?`<small>Bdel si ${hm(g.bdenie)}. Fázy hodinky iba odhadujú.</small>`:'<small>Fázy hodinky iba odhadujú.</small>'}</div>`:'';
   /* stupnica: bežné pásmo a na nej dnešná poloha. Stred je zvyk, okraje sa roztiahnu, keď je hodnota ďalej. */
   function stupnica(q){
     if(!q.v||!q.p)return '';
@@ -138,6 +144,10 @@
 .mt.sp{display:flex;align-items:center;gap:20px} .mt.sp .t{flex:1;min-width:0} .mt.sp .mk{font-size:15px;margin-bottom:4px} .mt.sp .ms{font-size:15px}
 .zd-dial{flex:0 0 132px;width:132px;height:132px;display:block;overflow:visible}
 .zd-dial text{font-family:inherit}
+.mt.sp{flex-wrap:wrap} .mt.sp .t{flex:1 1 0;min-width:0}
+.fz{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 14px;font-size:14px;color:var(--ash)}
+.fz span{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center} .fz i{width:11px;height:11px;border-radius:50%}
+.fz b{grid-column:2;font-weight:400;font-size:18px;color:var(--ivory);line-height:1.2} .fz small{grid-column:1/-1;font-size:12.5px;line-height:1.4}
 .zd .su{font-size:15px;line-height:1.45;margin-bottom:14px}
 .zd .tr{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--hair)}
 .zd .tr b{display:block;font-weight:400;font-size:16px}
@@ -196,8 +206,8 @@
     const x=m.x,at=m.at&&st.cb.when?`Hodinky naposledy ${esc(st.cb.when(m.at))}.`:'';
     if(!x)return `<section class="today"><h3>Dnes</h3><div class="muted">Posledné údaje z hodiniek sú z ${U.dm(m.last)}</div></section>`;
     const o=udaje(m.gar,x,m.n),top=o.dev[0]; // najvýraznejšia odchýlka je prvá a najväčšia
-    const sp=q=>`<div class="mt sp wide ${q.s.k?'k-'+q.s.k:''} ${!top||top===q?'solo':''}">${dial(q.v,q.s.k,anim?'in':'')}<div class="t"><div class="mk">Spánok</div>
-        ${q.v?q.s.w?slovo(q,x):`<div class="ms">spal si ${hm(q.v)}</div>`:`<div class="ms">${x.live?'Dnešný spánok hodinky zatiaľ nemajú.':'Hodinky ho nenamerali.'}</div>`}${stupnica(q)}<div class="mb">${hranice(q)}</div></div></div>`;
+    const F=fazy(x.g),sp=q=>`<div class="mt sp wide ${q.s.k?'k-'+q.s.k:''} ${!top||top===q?'solo':''}">${dial(q.v,q.s.k,anim?'in':'',F)}<div class="t"><div class="mk">Spánok</div>
+        ${q.v?q.s.w?slovo(q,x):`<div class="ms">spal si ${hm(q.v)}</div>`:`<div class="ms">${x.live?'Dnešný spánok hodinky zatiaľ nemajú.':'Hodinky ho nenamerali.'}</div>`}${stupnica(q)}<div class="mb">${hranice(q)}</div></div>${fazyHTML(F,x.g)}</div>`;
     const num=(q,c)=>`<div class="mt ${c||''} ${q.s.k?'k-'+q.s.k:''}"><div class="mk">${q.n}</div><div class="mv ${q.v?'':'no'}">${q.t||'–'}${q.v&&q.unit?`<small>${q.unit}</small>`:''}</div>${slovo(q,x)}${stupnica(q)}<div class="mb">${hranice(q,x.live)}</div></div>`;
     const hero=top&&top!==o.sp?top:null,rest=o.nums.filter(q=>q!==hero).sort((a,b)=>(o.dev.includes(b)?1:0)-(o.dev.includes(a)?1:0));
     return `<section class="today" style="order:1"><h3>${nadpis(x,m.t)}</h3>${o.ver?verHTML(o.ver):''}<div class="now ${hero?'dv':''}">${hero?num(hero,'wide max'):''}${sp(o.sp)}${rest.map((q,i)=>num(q,hero&&i===2?'last':'')).join('')}</div>
@@ -216,7 +226,7 @@
   }
   /* výpis dňa má navyše stres a kroky, ktoré v grafe nie sú */
   function fakty(r){const m=st.m,F=U.fact;
-    return [U.fSleep(m,r),F(m,'tep','Pokojový tep','nenameraný',g=>g.tep+' /min')(r),F(m,'stres','Stres','nenameraný')(r),
+    const fz=r.g&&fazy(r.g);return [U.fSleep(m,r),...(fz?[['Fázy spánku',fz.map(q=>q.n.replace(/^[HĽ]/,c=>c.toLowerCase())+' '+U.hc(q.v)).join(', '),'']]:[]),F(m,'tep','Pokojový tep','nenameraný',g=>g.tep+' /min')(r),F(m,'stres','Stres','nenameraný')(r),
       F(m,'bbMax','Body Battery','nenameraná',g=>(g.bbMin?g.bbMin+' až ':'najviac ')+g.bbMax)(r),F(m,'kroky','Kroky','nenamerané')(r),U.fTrain(r),U.fZdr(r)]}
   function trendHTML(m,W){
     const L=(f,o)=>U.lane(m,f,{lab:nf,...o}),any=m.rows.some(r=>r.g||r.zs);
