@@ -909,7 +909,7 @@ function setLine(p){
   const l=a.offsetLeft+(b.offsetLeft-a.offsetLeft)*f,w=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*f;
   $('line').style.left=l+'px';$('line').style.width=w+'px';
 }
-function renderStats(){if(page===3&&window.Stats)Stats.render($('pStats'),S,{openNote,openDay})}
+function renderStats(){if(page===3&&window.Stats)Stats.render($('pStats'),S,{openNote,openDay,garmin:window.Sync&&Sync.garmin,when:whenTxt})}
 function setPage(np){
   page=np;
   $('switch').querySelectorAll('button[data-p]').forEach(x=>x.classList.toggle('on',+x.dataset.p===page));
@@ -1095,6 +1095,14 @@ const Sync=window.Sync=(()=>{
   let cfg=null;try{cfg=JSON.parse(localStorage.getItem(CK))}catch(e){}
   if(cfg&&!cfg.key)cfg=null;
   let busy=false,again=false,sendT=null,state=cfg?'idle':'off',err='',confirmOff=false;
+  /* denné súčty z hodiniek: iba na čítanie a mimo S, aby nešli do úloh ani do záložného súboru */
+  const GK=KEY+'-garmin';let gar=null,garAt=0;try{gar=JSON.parse(localStorage.getItem(GK))}catch(e){}
+  async function garmin(force){
+    if(!cfg||!navigator.onLine||(!force&&Date.now()-garAt<15*6e4))return;const key=cfg.key;
+    try{const r=await call('gget',{at:gar&&gar.at||0});
+      if(!cfg||cfg.key!==key)return;garAt=Date.now();if(r.same||!r.at)return;
+      gar={at:r.at,dni:r.dni};try{localStorage.setItem(GK,JSON.stringify(gar))}catch(e){}renderStats()}catch(e){}
+  }
   const saveCfg=()=>{try{if(cfg)localStorage.setItem(CK,JSON.stringify(cfg));else localStorage.removeItem(CK)}catch(e){}};
   async function call(a,extra,key=cfg&&cfg.key){
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
@@ -1126,7 +1134,7 @@ const Sync=window.Sync=(()=>{
       if(changes){renderAll();snack(`Zosynchronizované: ${changes} ${plural(changes,'zmena','zmeny','zmien')} z druhého zariadenia`)}
       if(cfg){cfg.last=Date.now();saveCfg()}state='idle';err='';
     }catch(e){state='error';err=String(e.message||e)}
-    busy=false;ui();Zvuk.sync();
+    busy=false;ui();Zvuk.sync();garmin();
     if(again){again=false;run()}
   }
   async function cal(force){
@@ -1162,11 +1170,11 @@ const Sync=window.Sync=(()=>{
       $('syncBox').innerHTML=`<div class="opt"><input id="scode" class="codein raw" placeholder="Kód Jaskyne" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="cal" data-s="sgo">Pripojiť</button></div>`;
       setTimeout(()=>{$('scode').focus();$('scode').onkeydown=e=>{if(e.key==='Enter')act('sgo')}},50);return}
     if(a==='sgo'){msg('Pripájam…');const r=await connect($('scode').value);msg(r||'Pripojené. Odteraz sa všetko synchronizuje samo.');if(!r)$('syncBox').innerHTML=boxHTML();return}
-    if(a==='snow'){await run();try{const r=await cal(true);if(r)msg('Kalendár: '+calReport(r))}catch(e){msg('Kalendár sa nedá načítať.')}}
+    if(a==='snow'){await run();garmin(true);try{const r=await cal(true);if(r)msg('Kalendár: '+calReport(r))}catch(e){msg('Kalendár sa nedá načítať.')}}
     if(a==='scopy'){try{await navigator.clipboard.writeText('JSK-'+cfg.key);msg('Kód je skopírovaný. Pošli si ho do druhého zariadenia a vlož ho tam.')}
       catch(e){msg('Kód: JSK-'+cfg.key)}}
     if(a==='soff'&&!confirmOff){confirmOff=true;msg('Naozaj odpojiť? Ťukni na „Odpojiť“ ešte raz.');setTimeout(()=>confirmOff=false,5000);return}
-    if(a==='soff'){confirmOff=false;cfg=null;saveCfg();state='off';msg('Synchronizácia je vypnutá. Dáta ostali v tomto zariadení.')}
+    if(a==='soff'){confirmOff=false;cfg=null;saveCfg();gar=null;garAt=0;try{localStorage.removeItem(GK)}catch(e){}renderStats();state='off';msg('Synchronizácia je vypnutá. Dáta ostali v tomto zariadení.')}
     ui();
   }
   function changed(){if(!cfg)return;clearTimeout(sendT);sendT=setTimeout(run,3000)}
@@ -1177,7 +1185,7 @@ const Sync=window.Sync=(()=>{
   if(h){history.replaceState(null,'',location.pathname+location.search);
     setTimeout(async()=>{const r=await connect(decodeURIComponent(h[1]));snack(r||'Jaskyňa je pripojená a synchronizuje sa')},300)}
   else if(cfg)setTimeout(refresh,300);
-  return {changed,act,boxHTML,cal,run,call,get on(){return !!cfg}};
+  return {changed,act,boxHTML,cal,run,call,get on(){return !!cfg},get garmin(){return gar}};
 })();
 /* ---------------- upozornenia ----------------
    Posiela ich Worker (Web Push), takže prídu aj keď je appka zavretá. Na iPhone

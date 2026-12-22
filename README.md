@@ -19,7 +19,7 @@ Na počítači stačí otvoriť adresu v Chrome, rozloženie sa prispôsobí sam
 - **Denník:** jeden zápis na deň, nálada a tri krátke otázky. K dňu môžeš nahrať aj hlas (do 5 minút, viac záznamov); záznamy sú v zariadení, cez synchronizáciu idú aj na server (akcie `aput`/`aget`/`adel` vo Workeri, treba ho nasadiť znova) a v záložnom súbore nie sú.
 - **Séria:** deň sa ráta, keď splníš úlohu alebo píšeš denník. Jeden voľný deň za týždeň ju nezruší.
 - **Ušiak**, netopier, ktorý reaguje na to, ako ti ide, a posiela upozornenia (najviac dve všeobecné denne, v noci ticho).
-- **Prehľad:** grafy týždňa a mesiaca a hodnotenie od Claude.
+- **Prehľad:** týždeň a mesiac deň po dni (spánok, nálada, tréningy, úlohy), karty z hodiniek, porovnanie dní po dlhšom a kratšom spánku a hodnotenie od Claude.
 - **Synchronizácia** mobilu a počítača, funguje aj offline (dobehne, keď je internet).
 
 ## Ako funguje synchronizácia
