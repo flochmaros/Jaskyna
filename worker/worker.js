@@ -86,7 +86,7 @@ const cleanSub = q => {
 };
 const cleanPrefs = (q, o) => {
   const r = {};
-  for (const k of ['rano', 'uloha', 'zachrana', 'nedela']) r[k] = typeof q[k] === 'boolean' ? q[k] : o[k] !== false;
+  for (const k of ['rano', 'uloha', 'zachrana', 'nedela', 'zdravie']) r[k] = typeof q[k] === 'boolean' ? q[k] : o[k] !== false;
   r.ranoCas = /^(0[7-9]|1[01]):[0-5]\d$/.test(q.ranoCas) ? q.ranoCas : o.ranoCas || '07:00';
   return r;
 };
@@ -114,12 +114,30 @@ const streak = (has, today) => {
   return [n, +(free > back(today, 7))];
 };
 
+// Možný nábeh na chorobu v deň d: pokojový tep nad zvykom a k nemu ďalšia odchýlka, alebo zápis „lezie na mňa“ a jedna odchýlka.
+// Rovnaké pravidlo má Zdravie.nabeh v appke a jaskyna.py, meň ich naraz. G = {deň: hodnoty z hodiniek}
+const med = a => { const b = a.slice().sort((x, y) => x - y), i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
+const nabeh = (G, J, d) => {
+  const e = J.find(q => q.d === d) || {}, now = G[d] || {};
+  if (e.zs === 3) return false;
+  const off = (k, f) => {
+    const v = [];
+    for (let i = 1; i < 29; i++) { const q = (G[back(d, i)] || {})[k]; if (q) v.push(q); }
+    if (!now[k] || v.length < 7) return [0, 0];
+    const m = med(v), a = now[k] - m;
+    return [a, a / Math.max(med(v.map(q => Math.abs(q - m))) * 1.4826, f)];
+  };
+  const t = off('tep', 1.5), s = off('stres', 4);
+  const tep = t[0] >= 4 && t[1] >= 2, n = +(s[0] >= 10 && s[1] >= 1.5) + (off('bbMax', 1)[0] <= -20) + (off('spanok', 1)[0] <= -90);
+  return (tep && n > 0) || (e.zs === 2 && (tep || n > 0));
+};
+
 // Čo poslať práve teraz. Čistá funkcia: {s: nový stav, c: treba zapísať, k: typ správy, x: premenné}.
 // stav: z zapnuté, d deň, g dnes poslané typy, u dnes pripomenuté úlohy, l posledná všeobecná,
-// h videné hodnotenia, p čaká na odozvu, w váhy, r nedávne
-const plan = (now, data, st, pf) => {
+// b deň posledného upozornenia na zdravie, h videné hodnotenia, p čaká na odozvu, w váhy, r nedávne
+const plan = (now, data, st, pf, G) => {
   const s = structuredClone(st), d = day(now), m = clock(now), out = { s }, ob = a => (a || []).filter(t => t && t.id);
-  const T = ob(data.tasks), J = ob(data.journal).filter(e => e.mood || (Array.isArray(e.a) && e.a.length) || ['v', 'ok', 'z', 'b'].some(k => String(e[k] || '').trim()));
+  const T = ob(data.tasks), J = ob(data.journal).filter(e => e.mood || (Array.isArray(e.a) && e.a.length) || e.zs || ['v', 'ok', 'z', 'b'].some(k => String(e[k] || '').trim()));
   const p = s.p, hit = a => a > p.at && a <= p.at + 72e5;
   if (p && (T.some(t => t.done && hit(t.da)) || J.some(e => hit(e.u)))) {
     const w = s.w = s.w || {};
@@ -143,6 +161,15 @@ const plan = (now, data, st, pf) => {
     x.cas = U[0].time;
     x.min = left(U[0]);
     out.k = 'uloha';
+    return out;
+  }
+
+  // najviac raz za tri dni, aby sa pri dlhšej chorobe neopakovalo
+  if (pf.zdravie && G && m >= 420 && m < 1260 && !(s.b > back(d, 3)) && nabeh(G, J, d)) {
+    s.b = d;
+    s.l = now;
+    x.id = 'rd-' + d;
+    out.k = 'zdravie';
     return out;
   }
 
@@ -178,7 +205,7 @@ const write = async (k, x, s) => {
   const L = (Array.isArray(V[k]) ? V[k] : []).map((v, i) => ({ ...v, i, w: (w[k + i] || 1) * (rec.includes(i) ? rec.indexOf(i) / 20 : 1) }))
     .filter(v => ok(v.t, 40) && ok(v.b, 110) && Object.entries(v.c || {}).every(([q, a]) => x[q] >= a[0] && x[q] <= a[1]));
   let q = Math.random() * L.reduce((a, v) => a + v.w, 0);
-  const c = L.find(v => (q -= v.w) < 0) || L[0] || { t: 'U\u0161iak', b: k === 'uloha' ? '{cas} {uloha}' : k === 'nedela' ? 'Hodnotenie je hotov\u00e9.' : 'Sta\u010d\u00ed jedna mal\u00e1 vec.' };
+  const c = L.find(v => (q -= v.w) < 0) || L[0] || { t: 'U\u0161iak', b: k === 'uloha' ? '{cas} {uloha}' : k === 'nedela' ? 'Hodnotenie je hotov\u00e9.' : k === 'zdravie' ? 'Hodinky hl\u00e1sia nie\u010do nezvy\u010dajn\u00e9. Pozri si Zdravie.' : 'Sta\u010d\u00ed jedna mal\u00e1 vec.' };
   if (c.i >= 0) { r[k] = [c.i, ...rec.filter(i => i !== c.i)].slice(0, 6); s.p = { k: k + c.i, at: Date.now() }; }
   for (const [q, a] of Object.entries(V.tvary || {})) { const n = x[a[0]]; y[q] = a[n === 1 ? 1 : n > 1 && n < 5 ? 2 : 3]; }
   const fill = t => t.replace(/\{(\w+)\}/g, (_, q) => y[q] ?? '');
@@ -202,12 +229,13 @@ const tick = async env => {
   if (m < 360 || m >= 1320) return;
   const n = await load(env), st = n.subs[0] && await env.DATA.get('stav', 'json');
   if (!st || !st.data) return;
-  const { s, c, k, x } = plan(now, st.data, n.s, n.prefs);
+  const g = n.prefs.zdravie && await env.DATA.get('garmin', 'json');
+  const { s, c, k, x } = plan(now, st.data, n.s, n.prefs, g && g.dni);
   n.s = s;
   const msg = k && await write(k, x, s);
   // najprv zapíš, potom pošli: radšej nech správa raz chýba, než aby chodila dookola
   if (k || c) await store(env, n);
-  if (k) await blast(env, n, n.subs, msg, k === 'uloha' ? 900 : k === 'nedela' ? 86400 : 7200);
+  if (k) await blast(env, n, n.subs, msg, k === 'uloha' ? 900 : k === 'nedela' || k === 'zdravie' ? 86400 : 7200);
 };
 
 // ---------- Garmin ----------

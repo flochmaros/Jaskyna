@@ -93,6 +93,11 @@
   {"t":"Nový začiatok je zadarmo","b":"Jedna vec alebo jedna veta do denníka. Viac netreba."},
   {"t":"Upratal som ti jaskyňu","b":"Teda, obletel som ju. Zastavíš sa?"}
 ],
+"zdravie": [
+  {"t":"Pozri sa na seba","b":"Hodinky dnes hlásia niečo nezvyčajné. V Zdraví je, čo presne."},
+  {"t":"Dnes radšej pomaly","b":"Telo sa správa inak ako zvyčajne. Ako sa cítiš? Zapíš mi to v Zdraví."},
+  {"t":"Ušiak zbystril","b":"Čísla z hodiniek sú mimo tvojho bežného pásma. Mrkni na Zdravie."}
+],
 "test": [
   {"t":"Skúška uší: funguje","b":"Ušiak sa hlási. Odteraz ti pípnem, keď bude treba."},
   {"t":"Raz, dva, tri, netopier","b":"Počuješ ma? Výborne, upozornenia fungujú."},
