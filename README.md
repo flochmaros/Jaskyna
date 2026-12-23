@@ -14,6 +14,8 @@ Na počítači stačí otvoriť adresu v Chrome, rozloženie sa prispôsobí sam
 
 ## Čo vie
 - **Úlohy:** termín a čas píšeš rovno do textu („nemčina zajtra o 16“, „basket v piatok 18:30“), výkričník = dôležité.
+- **Opakované úlohy:** napíš „25 klikov každé ráno“ alebo „voda každý deň“, prípadne zvoľ Opakovať v úprave úlohy. Každý deň príde nový kus, nesplnený z včera sa stratí a nie je po termíne.
+- **Prázdniny:** školské prázdniny (Banskobystrický kraj, zoznam `PRAZD` v `index.html`, raz za rok ho doplň) sa zapnú samy a škola, klavír a tréningy z kalendára sa v úlohách neukážu. Čo má voľno a dokedy sa mení v Nastaveniach → Prázdniny, kde sa dá zapnúť aj vlastné voľno. V Google Kalendári sa nič nemení.
 - **Pod dnešným zoznamom:** zajtrajšok v jednom riadku a „Ako sa máš“ (nálada, zdravie, prechod na nahrávanie). Píše sa do toho istého zápisu ako v Denníku.
 - **Google Kalendár:** udalosti na dnes a 7 dní sa samy objavia v úlohách (aj opakované, napr. škola). Zrušená udalosť zmizne, nič sa nezdvojí.
 - **Denník:** jeden zápis na deň, nálada, zdravie (v poriadku, niečo na mňa lezie, chorý a príznaky; dá sa doplniť aj spätne), hlasový záznam a tri krátke otázky. Záznam má najviac 5 minút a môže ich byť viac. Ostáva v zariadení, cez synchronizáciu ide aj na server (akcie `aput`/`aget`/`adel` vo Workeri, treba ho nasadiť znova) a v záložnom súbore nie je.
@@ -31,7 +33,7 @@ Pri každej položke vyhrá novšia zmena, zmazané položky sa nevrátia.
 
 Denné súčty z hodiniek Garmin posiela domáci ThinkPad akciou `gput` a appka ich číta cez `gget`. Sú pod vlastným kľúčom `garmin`, mimo úloh a denníka. Chýbajúce pole znamená nenamerané, nie nulu.
 
-Texty od Claude sú v poli `notes` (`t` nadpis, `b` text), synchronizujú sa a zálohujú: `r-RRRR-MM-DD` týždeň, `rm-RRRR-MM` mesiac, `rd-RRRR-MM-DD` denná správa (krátky nadpis, 1 až 3 krátke odseky). Týždeň a mesiac ukazuje Prehľad, dennú správu Zdravie, najviac 3 dni starú. Odkaz `#poznamka=<id>` otvorí to správne. Bežné poznámky appka už neukazuje, staré však v údajoch a v zálohe ostávajú.
+Texty od Claude sú v poli `notes` (`t` nadpis, `b` text), synchronizujú sa a zálohujú: `r-RRRR-MM-DD` týždeň, `rm-RRRR-MM` mesiac, `rd-RRRR-MM-DD` denná správa (krátky nadpis, 1 až 3 krátke odseky). Týždeň a mesiac ukazuje Prehľad, dennú správu Zdravie, najviac 3 dni starú. Odkaz `#poznamka=<id>` otvorí to správne. Bežné poznámky appka už neukazuje, staré však v údajoch a v zálohe ostávajú. V `notes` sú aj nastavenia s údajmi v poli `v`: `op-<základ>` opakovaná úloha a `prazdniny`. Úloha z opakovania má pole `op` a id podľa dňa.
 
 Nastavenie Workera (Cloudflare → Workers & Pages → jaskyna → Settings):
 - `KLUC` (Secret): tajný kód, ten istý vkladáš do appky
